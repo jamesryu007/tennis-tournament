@@ -363,6 +363,14 @@ const ATP500_CITIES = new Set([
   'rotterdam','rio','dubai','acapulco','barcelona','hamburg',
   'washington','vienna','basel','tokyo','beijing','astana'
 ]);
+const WTA1000_CITIES = new Set([
+  'indian wells','miami','madrid','rome','roma','toronto','montreal',
+  'cincinnati','beijing','wuhan','guadalajara','riyadh'
+]);
+const WTA500_CITIES = new Set([
+  'doha','dubai','charleston','stuttgart','berlin','eastbourne',
+  'san diego','san jose','tokyo','osaka','ostrava','philadelphia'
+]);
 
 function getVenueCity(ev) {
   const firstComp = ((ev.groupings || [])[0]?.competitions || [])[0];
@@ -387,6 +395,22 @@ function getTournamentTier(ev) {
   for (const c of ATP1000_CITIES) { if (alnumCombined.includes(toAlnum(c))) return 'atp1000'; }
   for (const c of ATP500_CITIES)  { if (alnumCombined.includes(toAlnum(c))) return 'atp500';  }
   return 'atp250';
+}
+
+function getWtaTier(ev) {
+  if (ev.major) return 'grandslam';
+  const city = getVenueCity(ev);
+  if (WTA1000_CITIES.has(city)) return 'wta1000';
+  if (WTA500_CITIES.has(city)) return 'wta500';
+  const firstComp = ((ev.groupings || [])[0]?.competitions || [])[0];
+  const venueStr = (firstComp?.venue?.fullName || '').toLowerCase();
+  const evStr    = (ev.name || ev.shortName || '').toLowerCase();
+  const combined = venueStr + ' ' + evStr;
+  const toAlnum = s => s.replace(/[^a-z0-9]/g, '');
+  const alnumCombined = toAlnum(combined);
+  for (const c of WTA1000_CITIES) { if (alnumCombined.includes(toAlnum(c))) return 'wta1000'; }
+  for (const c of WTA500_CITIES)  { if (alnumCombined.includes(toAlnum(c))) return 'wta500';  }
+  return 'wta250';
 }
 
 const TIER_ORDER = { grandslam: 0, atp1000: 1, atp500: 2, atp250: 3 };
@@ -480,6 +504,71 @@ async function fetchAndParseAtpData() {
   // primary = 가장 높은 티어
   const primary = _parseAtpEvent(ev);
   return { ...primary, allParsed };
+}
+
+async function fetchAndParseWtaData() {
+  const json = await espnFetch('https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard');
+  if (!json) return null;
+  const events = json.events || [];
+  if (!events.length) return { allParsed: [] };
+  const allParsed = events.map(ev => {
+    const parsed = _parseAtpEvent(ev);
+    if (!parsed) return null;
+    parsed.tournamentInfo.tier = getWtaTier(ev);
+    return parsed;
+  }).filter(Boolean);
+  return { allParsed };
+}
+
+async function saveWtaData(allParsed) {
+  if (!allParsed || !allParsed.length) return;
+  const updatedAt = new Date().toISOString();
+  const _isFinalDone = (ms) => {
+    const arr = Array.isArray(ms) ? ms : Object.values(ms || {});
+    return arr.some(m => {
+      const rn = (m.roundName || '').toLowerCase();
+      const isDone = m.status === 'STATUS_FINAL' || m.status === 'STATUS_RETIRED';
+      return (rn === 'final' || rn === 'the final') && isDone
+        && (m.player1Winner === true || m.player2Winner === true);
+    });
+  };
+  const _isExpired = (ti) => {
+    if (!ti?.endDate) return false;
+    return Date.now() - new Date(ti.endDate).getTime() > 7 * 24 * 60 * 60 * 1000;
+  };
+  for (const p of allParsed) {
+    if (!p.tournamentInfo?.id) continue;
+    const _matchCount = Array.isArray(p.matches) ? p.matches.length : Object.keys(p.matches || {}).length;
+    if (_matchCount === 0) {
+      await db.ref(`jmt/wtaData/tournaments/${p.tournamentInfo.id}`).remove().catch(() => {});
+      continue;
+    }
+    if (_isFinalDone(p.matches) || _isExpired(p.tournamentInfo)) {
+      await _archiveTennisHistory(p.tournamentInfo, p.matches, 'women').catch(() => {});
+      await db.ref(`jmt/wtaData/tournaments/${p.tournamentInfo.id}`).remove().catch(() => {});
+      console.log(`saveWtaData: archived & removed — ${p.tournamentInfo.name}`);
+      continue;
+    }
+    await db.ref(`jmt/wtaData/tournaments/${p.tournamentInfo.id}`)
+      .set({ tournamentInfo: p.tournamentInfo, matches: p.matches, updatedAt })
+      .catch(e => console.error('wtaData/tournaments write:', e));
+  }
+  // DB에 남아있는 만료 대회 정리
+  try {
+    const existingSnap = await db.ref('jmt/wtaData/tournaments').once('value');
+    const existingData = existingSnap.val() || {};
+    const currentIds = new Set(allParsed.map(p => String(p.tournamentInfo?.id)).filter(Boolean));
+    for (const [eid, eData] of Object.entries(existingData)) {
+      if (currentIds.has(String(eid))) continue;
+      if (_isExpired(eData.tournamentInfo)) {
+        await _archiveTennisHistory(eData.tournamentInfo, eData.matches || {}, 'women').catch(() => {});
+        await db.ref(`jmt/wtaData/tournaments/${eid}`).remove().catch(() => {});
+        console.log(`saveWtaData: stale removed — ${eData.tournamentInfo?.name}`);
+      }
+    }
+  } catch (e) {
+    console.error('saveWtaData: stale cleanup error:', e);
+  }
 }
 
 // ── 테니스 우승상금 자동 조회 ────────────────────────────────────
@@ -846,6 +935,16 @@ exports.fetchAtpData = onSchedule(
       }
       await saveAtpData(tournamentInfo, matches, isGrandSlam, allParsed || []);
       await _botReportAtpResults(matches, tournamentInfo).catch(e => console.error('_botReportAtpResults error:', e));
+      // WTA 데이터 fetch & 저장
+      try {
+        const wtaResult = await fetchAndParseWtaData();
+        if (wtaResult) {
+          await saveWtaData(wtaResult.allParsed || []);
+          console.log(`fetchAtpData: WTA 완료 (${(wtaResult.allParsed || []).length}개 대회)`);
+        }
+      } catch (e) {
+        console.error('fetchAtpData WTA error:', e);
+      }
       // 랭킹이 7일 이상 됐으면 자동 갱신 (폴백 데이터 의존 방지)
       const rankMeta = await db.ref('jmt/atpRankings/updatedAt').once('value');
       const rankAge  = Date.now() - new Date(rankMeta.val() || 0).getTime();
