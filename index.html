@@ -2787,7 +2787,7 @@ let _pollDataRef = null;
 let db = null; // Firebase DB 인스턴스 (설정 후 초기화됨)
 
 // ══ 권한 ══
-const SW_VERSION = 'jamite-v1268';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
+const SW_VERSION = 'jamite-v1269';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
 const ADMIN_NAME = '유지원';                              // 최고 관리자 (회원 등록, 이력 삭제 등)
 const MANAGERS   = ['유지원', '천지은', '김승수', '배성두'];   // 모임·대진 생성, 다시추첨, 대진표 수정
 function isManager() { return MANAGERS.includes(state.identity && state.identity.name); }
@@ -13792,6 +13792,9 @@ if (!db && 'caches' in window && navigator.onLine && !sessionStorage.getItem('_j
 // ── ATP 상태 ──────────────────────────────────────────────────────
 const LS_FAV_PLAYERS = 'jmt_favPlayers'; // localStorage 키 (사용자별 접미사)
 
+const wtaState = {
+  tournaments: {},          // id → {tournamentInfo, matches, updatedAt}
+};
 const atpState = {
   tournaments: {},          // id → {tournamentInfo, matches, updatedAt} (멀티대회)
   selectedTournamentId: null, // null = primary 자동선택
@@ -13874,6 +13877,15 @@ function initAtpListeners() {
       atpState.tournamentInfo = sel.tournamentInfo;
       atpState.matches = sel.matches || [];
     }
+    if (document.getElementById('page-atp').classList.contains('active')) renderAtpTournamentSelector();
+  });
+
+  db.ref('jmt/wtaData/tournaments').on('value', snap => {
+    const tourData = snap.val() || {};
+    Object.keys(wtaState.tournaments).forEach(id => {
+      if (!tourData[id]) delete wtaState.tournaments[id];
+    });
+    Object.assign(wtaState.tournaments, tourData);
     if (document.getElementById('page-atp').classList.contains('active')) renderAtpTournamentSelector();
   });
 
@@ -14101,7 +14113,7 @@ function _pickBestTournament() {
 
 // ── ATP 대회 선택 (멀티 대회 동시 개최 시) ────────────────────────
 function selectAtpTournament(id) {
-  const sel = atpState.tournaments[id];
+  const sel = atpState.tournaments[id] || wtaState.tournaments[id];
   if (!sel) return;
   atpState.selectedTournamentId = id;
   atpState.tournamentInfo = sel.tournamentInfo;
@@ -14114,7 +14126,10 @@ function selectAtpTournament(id) {
 function renderAtpTournamentSelector() {
   const el = document.getElementById('atp-tournament-selector');
   if (!el) return;
-  const ts = Object.values(atpState.tournaments || {}).filter(t => t && t.tournamentInfo && t.tournamentInfo.id);
+  const ts = [
+    ...Object.values(atpState.tournaments || {}),
+    ...Object.values(wtaState.tournaments || {}),
+  ].filter(t => t && t.tournamentInfo && t.tournamentInfo.id);
   const selId = atpState.selectedTournamentId || (atpState.tournamentInfo && atpState.tournamentInfo.id);
 
   // 현재 보여지는 대회 제외 — String() 변환으로 타입 불일치 방지
@@ -14146,14 +14161,17 @@ function renderAtpTournamentSelector() {
     return true;
   });
   if (others.length === 0) { el.style.display = 'none'; return; }
-  // 티어별 그룹핑 드롭다운 — Major > 1000 > 500 > 250
-  const TIER_O = { grandslam: 0, atp1000: 1, atp500: 2, atp250: 3 };
-  const TIER_LBL = { grandslam: 'Major', atp1000: '1000', atp500: '500', atp250: '250' };
+  // 티어별 그룹핑 드롭다운 — Major > ATP1000 > ATP500 > ATP250 > WTA1000 > WTA500 > WTA250
+  const TIER_O = { grandslam: 0, atp1000: 1, atp500: 2, atp250: 3, wta1000: 4, wta500: 5, wta250: 6 };
+  const TIER_LBL = { grandslam: 'Major', atp1000: '1000', atp500: '500', atp250: '250', wta1000: 'W1000', wta500: 'W500', wta250: 'W250' };
   const TIER_C = {
     grandslam: { bg: '#fef3c7', border: '#f59e0b', color: '#78350f' },
     atp1000:   { bg: '#ede9fe', border: '#8b5cf6', color: '#4c1d95' },
     atp500:    { bg: '#dbeafe', border: '#3b82f6', color: '#1e3a8a' },
     atp250:    { bg: '#f1f5f9', border: '#94a3b8', color: '#334155' },
+    wta1000:   { bg: '#fce7f3', border: '#ec4899', color: '#831843' },
+    wta500:    { bg: '#fdf2f8', border: '#f472b6', color: '#9d174d' },
+    wta250:    { bg: '#fdf4ff', border: '#d8b4fe', color: '#581c87' },
   };
   // 티어별 그룹 생성
   const groups = {};
