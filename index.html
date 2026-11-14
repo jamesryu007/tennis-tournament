@@ -820,16 +820,16 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script>
-// ── Firebase 설정 인라인 (운영환경: jamite-tennis) — 외부파일 캐시 오염 방지 ──
+// ── Firebase 설정 인라인 (개발환경: jamite-dev) — 외부파일 캐시 오염 방지 ──
 const firebaseConfig = {
-  apiKey:            'AIzaSyB0zkRmUfVrI7TOI4LIN2gu2KRcYlHIt14',
-  authDomain:        'jamite-tennis.firebaseapp.com',
-  databaseURL:       'https://jamite-tennis-default-rtdb.asia-southeast1.firebasedatabase.app',
-  projectId:         'jamite-tennis',
-  storageBucket:     'jamite-tennis.firebasestorage.app',
-  messagingSenderId: '1023676041344',
-  appId:             '1:1023676041344:web:d9a9fcf47f3b280bcbfe65',
-  vapidKey:          'BM-j4mKyzfhoB0k6JChzCwazNNr8UmtzwY_V6J_d-ChEvuB9z46WrHu0O9ClEMBkGw_kWoVrlh6kjDhF6bM75Zg',
+  apiKey:            'AIzaSyDgGhjMh5_wFCbb45p5kAkDJaLOJJAFDhI',
+  authDomain:        'jamite-dev.firebaseapp.com',
+  databaseURL:       'https://jamite-dev-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId:         'jamite-dev',
+  storageBucket:     'jamite-dev.firebasestorage.app',
+  messagingSenderId: '168236820456',
+  appId:             '1:168236820456:web:32fab6a04d85702055e65d',
+  vapidKey:          'BOcdxFKGA8VdtUpvT0GRDBBtwZUH8VNfRpBsvFxtbGK2Tc0MdBehoOh_2wizjabPSiDIxVJbef1SxKItuNdKDBc',
 };
 </script>
 </head>
@@ -2787,7 +2787,7 @@ let _pollDataRef = null;
 let db = null; // Firebase DB 인스턴스 (설정 후 초기화됨)
 
 // ══ 권한 ══
-const SW_VERSION = 'jamite-v1270';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
+const SW_VERSION = 'jamite-v1271';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
 const ADMIN_NAME = '유지원';                              // 최고 관리자 (회원 등록, 이력 삭제 등)
 const MANAGERS   = ['유지원', '천지은', '김승수', '배성두'];   // 모임·대진 생성, 다시추첨, 대진표 수정
 function isManager() { return MANAGERS.includes(state.identity && state.identity.name); }
@@ -16932,8 +16932,13 @@ async function triggerAtpRefresh() {
 <!-- ── 스포트라이트 팝업 ── -->
 <div id="spotlight-popup" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.88);align-items:center;justify-content:center;padding:20px;box-sizing:border-box" onclick="_spotlightTouch()">
   <div id="spotlight-card" style="background:#fff;border-radius:24px;max-width:340px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.5)">
-    <div id="spotlight-photo-wrap" style="display:none;width:100%;height:200px;overflow:hidden;position:relative">
-      <img id="spotlight-photo-img" src="" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center 80%;display:block">
+    <div id="spotlight-photo-wrap" style="display:none;width:100%;height:280px;overflow:hidden;position:relative">
+      <img id="spotlight-photo-img" src="" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center top;display:block">
+      <div id="spotlight-pos-btns" style="display:none;position:absolute;bottom:8px;right:8px;display:flex;gap:4px">
+        <button onclick="_spotlightSetPos('center top')"    style="padding:4px 8px;border-radius:12px;font-size:0.68rem;font-weight:700;border:none;background:rgba(0,0,0,0.52);color:#fff;cursor:pointer">상</button>
+        <button onclick="_spotlightSetPos('center center')" style="padding:4px 8px;border-radius:12px;font-size:0.68rem;font-weight:700;border:none;background:rgba(0,0,0,0.52);color:#fff;cursor:pointer">중</button>
+        <button onclick="_spotlightSetPos('center bottom')" style="padding:4px 8px;border-radius:12px;font-size:0.68rem;font-weight:700;border:none;background:rgba(0,0,0,0.52);color:#fff;cursor:pointer">하</button>
+      </div>
     </div>
     <div style="background:linear-gradient(135deg,#1a5c38,#2d9e5f);padding:26px 20px 20px;text-align:center">
       <div style="font-size:0.6rem;color:rgba(255,255,255,0.65);letter-spacing:2.5px;font-weight:700;text-transform:uppercase;margin-bottom:10px">이번 주 주인공 🎾</div>
@@ -17038,7 +17043,11 @@ function _showSpotlightPopup(data, photoUrl) {
   const photoImg  = document.getElementById('spotlight-photo-img');
   if (photoWrap && photoImg && photoUrl) {
     photoImg.src = photoUrl;
+    photoImg.style.objectPosition = data.photoPosition || 'center top';
     photoWrap.style.display = 'block';
+    // 관리자/매니저만 위치 조정 버튼 표시
+    const posBtns = document.getElementById('spotlight-pos-btns');
+    if (posBtns) posBtns.style.display = isManager() ? 'flex' : 'none';
   } else if (photoWrap) {
     photoWrap.style.display = 'none';
   }
@@ -17056,6 +17065,17 @@ function _showSpotlightPopup(data, photoUrl) {
     }).join('');
   // 팝업 표시
   pop.style.display = 'flex';
+}
+
+// ── 사진 위치 조정 (관리자 전용) ─────────────────────────────────
+async function _spotlightSetPos(pos) {
+  event && event.stopPropagation();
+  const img = document.getElementById('spotlight-photo-img');
+  if (img) img.style.objectPosition = pos;
+  const today = window._spotlightToday;
+  if (today && db) {
+    await db.ref(`jmt/spotlight/daily/${today}/photoPosition`).set(pos).catch(fbErr);
+  }
 }
 
 // ── 관리자 테스트 함수 ───────────────────────────────────────────
