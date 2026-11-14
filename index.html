@@ -820,16 +820,16 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script>
-// ── Firebase 설정 인라인 (운영환경: jamite-tennis) — 외부파일 캐시 오염 방지 ──
+// ── Firebase 설정 인라인 (개발환경: jamite-dev) — 외부파일 캐시 오염 방지 ──
 const firebaseConfig = {
-  apiKey:            'AIzaSyB0zkRmUfVrI7TOI4LIN2gu2KRcYlHIt14',
-  authDomain:        'jamite-tennis.firebaseapp.com',
-  databaseURL:       'https://jamite-tennis-default-rtdb.asia-southeast1.firebasedatabase.app',
-  projectId:         'jamite-tennis',
-  storageBucket:     'jamite-tennis.firebasestorage.app',
-  messagingSenderId: '1023676041344',
-  appId:             '1:1023676041344:web:d9a9fcf47f3b280bcbfe65',
-  vapidKey:          'BM-j4mKyzfhoB0k6JChzCwazNNr8UmtzwY_V6J_d-ChEvuB9z46WrHu0O9ClEMBkGw_kWoVrlh6kjDhF6bM75Zg',
+  apiKey:            'AIzaSyDgGhjMh5_wFCbb45p5kAkDJaLOJJAFDhI',
+  authDomain:        'jamite-dev.firebaseapp.com',
+  databaseURL:       'https://jamite-dev-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId:         'jamite-dev',
+  storageBucket:     'jamite-dev.firebasestorage.app',
+  messagingSenderId: '168236820456',
+  appId:             '1:168236820456:web:32fab6a04d85702055e65d',
+  vapidKey:          'BOcdxFKGA8VdtUpvT0GRDBBtwZUH8VNfRpBsvFxtbGK2Tc0MdBehoOh_2wizjabPSiDIxVJbef1SxKItuNdKDBc',
 };
 </script>
 </head>
@@ -2787,7 +2787,7 @@ let _pollDataRef = null;
 let db = null; // Firebase DB 인스턴스 (설정 후 초기화됨)
 
 // ══ 권한 ══
-const SW_VERSION = 'jamite-v1269';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
+const SW_VERSION = 'jamite-v1270';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
 const ADMIN_NAME = '유지원';                              // 최고 관리자 (회원 등록, 이력 삭제 등)
 const MANAGERS   = ['유지원', '천지은', '김승수', '배성두'];   // 모임·대진 생성, 다시추첨, 대진표 수정
 function isManager() { return MANAGERS.includes(state.identity && state.identity.name); }
@@ -14212,6 +14212,9 @@ const TIER_STYLE = {
   atp1000:   { bg: 'linear-gradient(135deg,#ede9fe,#ddd6fe)', border: '#8b5cf6', color: '#4c1d95', badge: 'ATP 1000',      badgeBg: '#8b5cf6', badgeColor: '#fff' },
   atp500:    { bg: 'linear-gradient(135deg,#dbeafe,#bfdbfe)', border: '#3b82f6', color: '#1e3a8a', badge: 'ATP 500',       badgeBg: '#3b82f6', badgeColor: '#fff' },
   atp250:    { bg: 'linear-gradient(135deg,#f1f5f9,#e2e8f0)', border: '#94a3b8', color: '#334155', badge: 'ATP 250',       badgeBg: '#94a3b8', badgeColor: '#fff' },
+  wta1000:   { bg: 'linear-gradient(135deg,#fce7f3,#fbcfe8)', border: '#ec4899', color: '#831843', badge: 'WTA 1000',      badgeBg: '#ec4899', badgeColor: '#fff' },
+  wta500:    { bg: 'linear-gradient(135deg,#fdf2f8,#fce7f3)', border: '#f472b6', color: '#9d174d', badge: 'WTA 500',       badgeBg: '#f472b6', badgeColor: '#fff' },
+  wta250:    { bg: 'linear-gradient(135deg,#fdf4ff,#f5d0fe)', border: '#d8b4fe', color: '#581c87', badge: 'WTA 250',       badgeBg: '#c084fc', badgeColor: '#fff' },
 };
 // ── 그랜드 슬램 대회별 고유 색상 ─────────────────────────────────
 const GS_STYLE = {
@@ -14554,15 +14557,16 @@ function renderAtpFavMatches() {
 // ── Grand Slam 라운드 순서 ────────────────────────────────────────
 // ── 라운드 정의 (모든 티어 공통) ─────────────────────────────────
 const ROUND_ORDER = [
-  'Qualifying','First Round','Second Round','Third Round','Fourth Round',
+  'Group Stage','Qualifying','First Round','Second Round','Third Round','Fourth Round',
   'Quarterfinals','Semifinals','Final'
 ];
 const ROUND_LABEL = {
-  'Qualifying':'Q','First Round':'R1','Second Round':'R2','Third Round':'R3',
+  'Group Stage':'그룹','Qualifying':'Q','First Round':'R1','Second Round':'R2','Third Round':'R3',
   'Fourth Round':'R4','Quarterfinals':'QF','Semifinals':'SF','Final':'🏆'
 };
 function getRoundKey(roundName) {
   if (!roundName) return '';
+  if (/group\s*stage/i.test(roundName))       return 'Group Stage';
   if (/qualif/i.test(roundName))              return 'Qualifying';
   if (/first|round\s*1\b/i.test(roundName))   return 'First Round';
   if (/second|round\s*2\b/i.test(roundName))  return 'Second Round';
