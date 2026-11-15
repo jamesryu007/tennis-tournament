@@ -2725,11 +2725,12 @@ async function _archiveGolfHistory(t) {
       }));
     if (!top10.length) { console.log(`_archiveGolfHistory: no leaderboard for ${t.name}, skipping`); return; }
 
-    // 실제 라운드 스코어 완료 여부 확인 — R1 미완료(모두 E) 상태에서 저장 방지
+    // 실제 라운드 스코어 완료 여부 확인 — 전 라운드 완료 전에는 저장 방지
     const _effLen2 = (p) => (p.scores || []).filter(s => s !== '' && s !== '-').length;
     const maxCompletedRounds = Math.max(...allLeaders.map(p => _effLen2(p)), 0);
-    if (maxCompletedRounds < 2) {
-      console.log(`_archiveGolfHistory: only ${maxCompletedRounds} round(s) completed for ${t.name}, skipping (need ≥2)`);
+    const requiredRounds = t.numberOfRounds || 4;
+    if (maxCompletedRounds < requiredRounds) {
+      console.log(`_archiveGolfHistory: only ${maxCompletedRounds}/${requiredRounds} rounds for ${t.name}, skipping`);
       return;
     }
 
@@ -2750,9 +2751,12 @@ async function _archiveGolfHistory(t) {
 
     const existing = await db.ref(`jmt/tournamentHistory/golf/${t.tour}/${year}/${safeKey}`).once('value');
     const existingVal = existing.val();
-    // winner.name이 있으면 이미 올바르게 저장된 것 — 스킵
-    // winner.name 없으면 덮어쓰기 허용 (조기 저장 또는 연장전 미반영 교정)
-    if (existingVal?.winner?.name) { console.log(`_archiveGolfHistory: already exists ${safeKey}`); return; }
+    // 완전한 라운드 수로 저장된 경우만 스킵 — 중간 라운드로 조기 저장된 항목은 덮어쓰기 허용
+    const existingCompletedRounds = existingVal?.completedRounds || 0;
+    if (existingVal?.winner?.name && existingCompletedRounds >= requiredRounds) {
+      console.log(`_archiveGolfHistory: already exists (complete) ${safeKey}`);
+      return;
+    }
 
     // purse 없으면 ESPN core API에서 자동 조회
     const purse = t.purse || await _fetchGolfPurse(t.tour, t.id) || '';
@@ -2771,6 +2775,7 @@ async function _archiveGolfHistory(t) {
       startDate:      t.startDate      || '',
       endDate:        t.endDate        || '',
       numberOfRounds: t.numberOfRounds || 4,
+      completedRounds: maxCompletedRounds,
       purse,
       top10,
       winner:    winner0,
@@ -2798,8 +2803,8 @@ async function _saveGolfData(tournaments, fetchedTours) {
       if (newIds.has(id)) continue;
       // fetch 실패 투어(fetchedTours에 없음)의 기존 항목은 건드리지 않음
       if (fetchedTours && fetchedTours.size > 0 && !fetchedTours.has(t.tour)) continue;
-      const endPast = t.endDate && new Date(t.endDate) < now;
-      if (t.state === 'post' || (endPast && t.state !== 'pre')) {
+      // state=post일 때만 아카이브 — endPast만으로는 진행중 대회를 조기 아카이브할 수 있으므로 사용 안 함
+      if (t.state === 'post') {
         await _archiveGolfHistory(t);
       }
     }
