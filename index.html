@@ -820,16 +820,16 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script>
-// ── Firebase 설정 인라인 (운영환경: jamite-tennis) — 외부파일 캐시 오염 방지 ──
+// ── Firebase 설정 인라인 (개발환경: jamite-dev) — 외부파일 캐시 오염 방지 ──
 const firebaseConfig = {
-  apiKey:            'AIzaSyB0zkRmUfVrI7TOI4LIN2gu2KRcYlHIt14',
-  authDomain:        'jamite-tennis.firebaseapp.com',
-  databaseURL:       'https://jamite-tennis-default-rtdb.asia-southeast1.firebasedatabase.app',
-  projectId:         'jamite-tennis',
-  storageBucket:     'jamite-tennis.firebasestorage.app',
-  messagingSenderId: '1023676041344',
-  appId:             '1:1023676041344:web:d9a9fcf47f3b280bcbfe65',
-  vapidKey:          'BM-j4mKyzfhoB0k6JChzCwazNNr8UmtzwY_V6J_d-ChEvuB9z46WrHu0O9ClEMBkGw_kWoVrlh6kjDhF6bM75Zg',
+  apiKey:            'AIzaSyDgGhjMh5_wFCbb45p5kAkDJaLOJJAFDhI',
+  authDomain:        'jamite-dev.firebaseapp.com',
+  databaseURL:       'https://jamite-dev-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId:         'jamite-dev',
+  storageBucket:     'jamite-dev.firebasestorage.app',
+  messagingSenderId: '168236820456',
+  appId:             '1:168236820456:web:32fab6a04d85702055e65d',
+  vapidKey:          'BOcdxFKGA8VdtUpvT0GRDBBtwZUH8VNfRpBsvFxtbGK2Tc0MdBehoOh_2wizjabPSiDIxVJbef1SxKItuNdKDBc',
 };
 </script>
 </head>
@@ -2787,7 +2787,7 @@ let _pollDataRef = null;
 let db = null; // Firebase DB 인스턴스 (설정 후 초기화됨)
 
 // ══ 권한 ══
-const SW_VERSION = 'jamite-v1273';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
+const SW_VERSION = 'jamite-v1274';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
 const ADMIN_NAME = '유지원';                              // 최고 관리자 (회원 등록, 이력 삭제 등)
 const MANAGERS   = ['유지원', '천지은', '김승수', '배성두'];   // 모임·대진 생성, 다시추첨, 대진표 수정
 function isManager() { return MANAGERS.includes(state.identity && state.identity.name); }
@@ -27697,9 +27697,12 @@ function renderGolfLeaderboard(t) {
   const _roundTabsHtml = () => {
     if (!t) return '';
     // state=post이고 실제 완료 라운드 < 4이면 해당 탭만 표시 (천재지변 단축 대회 대응)
-    const _maxPlayed = t.state === 'post'
-      ? Math.min(Math.max(...Object.values(t.leaderboard || {}).filter(p => !p.isCut).map(p => (p.scores || []).filter(s => s !== '' && s !== '-').length).concat([0])), 4)
-      : 4;
+    const _maxPlayedActual = Math.min(Math.max(...Object.values(t.leaderboard || {}).filter(p => !p.isCut).map(p => (p.scores || []).filter(s => s !== '' && s !== '-').length).concat([0])), 4);
+    // ESPN state='post' 지연 대응: 종료일 경과 + 비컷 완주 선수 전원 F → 실제 라운드 수로 탭 축소
+    const _isEndPastTab = t.endDate ? (new Date(t.endDate) < new Date()) : false;
+    const _fullTabP = Object.values(t.leaderboard || {}).filter(p => !p.isCut && (p.scores||[]).filter(s=>s!==''&&s!=='-').length >= _maxPlayedActual);
+    const _allFTab = _fullTabP.length > 0 && _fullTabP.every(p => p.thru === 'F');
+    const _maxPlayed = (t.state === 'post' || (_isEndPastTab && _allFTab && _maxPlayedActual < 4)) ? _maxPlayedActual : 4;
     const lbl = { all: '전체' };
     for (let i = 1; i <= 4; i++) lbl[String(i)] = (i === 4 || (i === _maxPlayed && _maxPlayed < 4)) ? 'Final' : `R${i}`;
     const rounds = ['all', ...Array.from({length: _maxPlayed}, (_, i) => String(i + 1))];
@@ -27840,6 +27843,12 @@ function renderGolfLeaderboard(t) {
     return result;
   })();
 
+  // ESPN state='post' 지연 대응: 종료일 경과 + 비컷 완주 선수 전원 thru='F' → 완료로 간주
+  const _isEndDatePastEarly = t.endDate ? (new Date(t.endDate) < new Date()) : false;
+  const _maxPlayedE = Math.min(Math.max(...players.filter(p=>!p.isCut).map(p=>(p.scores||[]).filter(s=>s!==''&&s!=='-').length).concat([0])), 4);
+  const _fullPlayersE = players.filter(p=>!p.isCut && (p.scores||[]).filter(s=>s!==''&&s!=='-').length >= _maxPlayedE);
+  const _isDoneFallback = _isEndDatePastEarly && _maxPlayedE >= 1 && _fullPlayersE.length > 0 && _fullPlayersE.every(p => p.thru === 'F');
+
   const _renderRow = (p, isFav = false) => {
     // 홀별 스코어카드 캐시 등록 (홀 데이터 있는 라운드만)
     (p.holeScores || []).forEach((holes, ri) => {
@@ -27869,9 +27878,9 @@ function renderGolfLeaderboard(t) {
     const totalDisp  = roundIdx !== null ? ((p.scores||[])[roundIdx] || '-') : (_totalStr(p) || 'E');
     const totalColor = scoreColor(totalDisp);
     // 대회 종료 후 stale ESPN 데이터가 숫자 thru를 남기는 버그 방지 — post면 'F' 강제
-    const thruText   = (t.state === 'post' && !p.isCut) ? 'F' : (p.thru && p.thru!=='-' ? (p.thru==='F' ? 'F' : (isNaN(parseInt(p.thru)) ? p.thru : parseInt(p.thru)+'H')) : '-');
+    const thruText   = ((t.state === 'post' || _isDoneFallback) && !p.isCut) ? 'F' : (p.thru && p.thru!=='-' ? (p.thru==='F' ? 'F' : (isNaN(parseInt(p.thru)) ? p.thru : parseInt(p.thru)+'H')) : '-');
     // 대회 완료 후 1위 선수에게 우승 표시
-    const isChampion = t.state === 'post' && roundIdx === null && p._calcRank === 1;
+    const isChampion = (t.state === 'post' || _isDoneFallback) && roundIdx === null && p._calcRank === 1;
     const thruColor  = p.thru==='F' ? '#16a34a' : (p.state==='in'||p.state==='active') ? '#f59e0b' : '#94a3b8';
     // 스코어 칩 헬퍼
     const _chip = (v, big=false) => {
@@ -27989,12 +27998,11 @@ function renderGolfLeaderboard(t) {
   // 예외: 천재지변 단축 대회 — endDate 경과 후 + n-1 라운드 완료 (R4 취소 등)
   // endDate 형식이 "2026-11-01T04:00Z" 이므로 new Date() 직접 파싱
   const _isEndDatePast = t.endDate ? (new Date(t.endDate) < new Date()) : false;
-  const _postAllDone = t.state === 'post' && _fullRoundPlayers.length > 0 && (
-    _validRounds ||                                      // 원칙: 전 라운드 완료
-    (_isEndDatePast && _maxRounds >= _totalRounds - 1)  // 예외: 천재지변 단축 (종료일 경과 후)
+  const _postAllDone = _fullRoundPlayers.length > 0 && (
+    (t.state === 'post' && (_validRounds || (_isEndDatePast && _maxRounds >= _totalRounds - 1))) ||
+    _isDoneFallback  // ESPN state='post' 지연 대응: 종료일 경과 + 비컷 전원 F
   );
-  // 배너는 ESPN이 state='post'로 전환한 후에만 표시 (_postAllDone만 사용)
-  // state=in 중 배너 표시(_allFinalDone)는 사전입력 오판 위험이 높아 제거 (보수적 정책)
+  // _isDoneFallback: thru='F'는 ESPN이 실제 완주 후만 설정 → 사전입력 'E' 오판 방지에 안전
   // 라운드 합산으로 실제 토탈 계산 (ESPN total 필드 오류 대비)
   // .slice(0,4): ESPN이 플레이오프 홀 스코어를 5번째 이후에 추가하므로 4라운드만 사용
   const _calcTotal = (p) => {
