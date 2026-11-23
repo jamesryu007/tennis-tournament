@@ -2787,7 +2787,7 @@ let _pollDataRef = null;
 let db = null; // Firebase DB 인스턴스 (설정 후 초기화됨)
 
 // ══ 권한 ══
-const SW_VERSION = 'jamite-v1274';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
+const SW_VERSION = 'jamite-v1275';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
 const ADMIN_NAME = '유지원';                              // 최고 관리자 (회원 등록, 이력 삭제 등)
 const MANAGERS   = ['유지원', '천지은', '김승수', '배성두'];   // 모임·대진 생성, 다시추첨, 대진표 수정
 function isManager() { return MANAGERS.includes(state.identity && state.identity.name); }
@@ -27744,8 +27744,10 @@ function renderGolfLeaderboard(t) {
       const _effLen = (p.scores || []).filter(s => s !== '' && s !== '-').length;
       if (_effLen < _cutThreshold) {
         p.isCut = true;
-      } else if (t.state === 'post') {
-        p.isCut = false; // 대회 종료 후: 충분한 라운드 있으면 잘못된 컷 플래그 해제
+      } else if (t.state === 'post' && _effLen >= _maxScoreLen) {
+        // 최대 라운드를 완주한 선수만 isCut 해제 (2라운드 컷 탈락 선수는 그대로 유지)
+        // _maxScoreLen-1 조건이면 단축 대회에서 컷 선수가 비컷으로 오분류됨 (RSM Classic 사례)
+        p.isCut = false;
       }
     });
   }
@@ -28026,7 +28028,8 @@ function renderGolfLeaderboard(t) {
         p !== _champ && _realScoreCount(p) >= _maxRounds && _calcTotal(p) === _champCalcTotal && _champCalcTotal !== 9999
       );
       // 공동우승 vs 연장전 구분: 우승자에게 추가 라운드(연장 홀) 없으면 공동우승
-      const _champHasExtraRound = (_champ.scores || []).length > _maxRounds;
+      // .length 대신 실제 비어있지 않은 스코어 수 사용 (ESPN 빈 사전슬롯 오탐 방지)
+      const _champHasExtraRound = _realScoreCount(_champ) > _maxRounds;
       const _playoffLine = (!_champHasExtraRound && _playoffWith.length > 0)
         ? `<div style="font-size:0.72rem;color:#b45309;margin-top:5px;font-weight:700">🏆 ${_playoffWith.map(p => p.name).join(', ')}와 공동우승</div>`
         : (_champHasExtraRound && _playoffWith.length > 0)
