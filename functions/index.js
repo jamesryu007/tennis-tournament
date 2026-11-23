@@ -2729,7 +2729,9 @@ async function _archiveGolfHistory(t) {
     const _effLen2 = (p) => (p.scores || []).filter(s => s !== '' && s !== '-').length;
     const maxCompletedRounds = Math.max(...allLeaders.map(p => _effLen2(p)), 0);
     const requiredRounds = t.numberOfRounds || 4;
-    if (maxCompletedRounds < requiredRounds) {
+    // state=post 단축 대회(천재지변 등) 허용 — n-1 라운드까지 OK
+    // 이 함수는 state=post일 때만 호출되므로 ESPN 종료 확정 기준 신뢰
+    if (maxCompletedRounds < requiredRounds - 1) {
       console.log(`_archiveGolfHistory: only ${maxCompletedRounds}/${requiredRounds} rounds for ${t.name}, skipping`);
       return;
     }

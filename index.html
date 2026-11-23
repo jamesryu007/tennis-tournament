@@ -820,16 +820,16 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script>
-// ── Firebase 설정 인라인 (운영환경: jamite-tennis) — 외부파일 캐시 오염 방지 ──
+// ── Firebase 설정 인라인 (개발환경: jamite-dev) — 외부파일 캐시 오염 방지 ──
 const firebaseConfig = {
-  apiKey:            'AIzaSyB0zkRmUfVrI7TOI4LIN2gu2KRcYlHIt14',
-  authDomain:        'jamite-tennis.firebaseapp.com',
-  databaseURL:       'https://jamite-tennis-default-rtdb.asia-southeast1.firebasedatabase.app',
-  projectId:         'jamite-tennis',
-  storageBucket:     'jamite-tennis.firebasestorage.app',
-  messagingSenderId: '1023676041344',
-  appId:             '1:1023676041344:web:d9a9fcf47f3b280bcbfe65',
-  vapidKey:          'BM-j4mKyzfhoB0k6JChzCwazNNr8UmtzwY_V6J_d-ChEvuB9z46WrHu0O9ClEMBkGw_kWoVrlh6kjDhF6bM75Zg',
+  apiKey:            'AIzaSyDgGhjMh5_wFCbb45p5kAkDJaLOJJAFDhI',
+  authDomain:        'jamite-dev.firebaseapp.com',
+  databaseURL:       'https://jamite-dev-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId:         'jamite-dev',
+  storageBucket:     'jamite-dev.firebasestorage.app',
+  messagingSenderId: '168236820456',
+  appId:             '1:168236820456:web:32fab6a04d85702055e65d',
+  vapidKey:          'BOcdxFKGA8VdtUpvT0GRDBBtwZUH8VNfRpBsvFxtbGK2Tc0MdBehoOh_2wizjabPSiDIxVJbef1SxKItuNdKDBc',
 };
 </script>
 </head>
@@ -2787,7 +2787,7 @@ let _pollDataRef = null;
 let db = null; // Firebase DB 인스턴스 (설정 후 초기화됨)
 
 // ══ 권한 ══
-const SW_VERSION = 'jamite-v1272';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
+const SW_VERSION = 'jamite-v1273';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
 const ADMIN_NAME = '유지원';                              // 최고 관리자 (회원 등록, 이력 삭제 등)
 const MANAGERS   = ['유지원', '천지은', '김승수', '배성두'];   // 모임·대진 생성, 다시추첨, 대진표 수정
 function isManager() { return MANAGERS.includes(state.identity && state.identity.name); }
@@ -27807,7 +27807,10 @@ function renderGolfLeaderboard(t) {
   const _golfTourKey = t.tour === 'lpga' ? 'lpga' : 'pga';
   // 라운드 수 계산 (최대 4) — _renderRow보다 앞에 선언해야 클로저에서 사용 가능
   const maxScoreRounds = Math.min(Math.max(...displayPlayers.map(p=>(p.scores||[]).length), 0), 4);
-  const rndLabels = ['R1','R2','R3','Final'];
+  // 단축 대회(3라운드 등)는 마지막 라운드를 'Final'로 표시 — 4라운드는 기존 동일
+  const rndLabels = Array.from({length: 4}, (_, i) =>
+    (i === 3 || i === maxScoreRounds - 1) ? 'Final' : `R${i + 1}`
+  );
   const CHIP_W = 32; // 라운드 칩 고정 너비(px)
   const TOT_W  = 36; // 합계 칩 너비
   const THR_W  = 28; // 진행 너비
@@ -28014,8 +28017,16 @@ function renderGolfLeaderboard(t) {
       const _playoffWith = displayPlayers.filter(p =>
         p !== _champ && _realScoreCount(p) >= _maxRounds && _calcTotal(p) === _champCalcTotal && _champCalcTotal !== 9999
       );
-      const _playoffLine = _playoffWith.length > 0
-        ? `<div style="font-size:0.72rem;color:#7c3aed;margin-top:5px;font-weight:700">🔄 ${_playoffWith.map(p => p.name).join(', ')}와 연장 승부 끝 우승</div>`
+      // 공동우승 vs 연장전 구분: 우승자에게 추가 라운드(연장 홀) 없으면 공동우승
+      const _champHasExtraRound = (_champ.scores || []).length > _maxRounds;
+      const _playoffLine = (!_champHasExtraRound && _playoffWith.length > 0)
+        ? `<div style="font-size:0.72rem;color:#b45309;margin-top:5px;font-weight:700">🏆 ${_playoffWith.map(p => p.name).join(', ')}와 공동우승</div>`
+        : (_champHasExtraRound && _playoffWith.length > 0)
+          ? `<div style="font-size:0.72rem;color:#7c3aed;margin-top:5px;font-weight:700">🔄 ${_playoffWith.map(p => p.name).join(', ')}와 연장 승부 끝 우승</div>`
+          : '';
+      // 단축 대회 표기
+      const _shortenedLine = (_maxRounds < _totalRounds)
+        ? `<div style="font-size:0.68rem;color:#7c3aed;margin-top:4px;font-weight:600">⚡ ${_maxRounds}라운드 단축 대회</div>`
         : '';
       const _tSafeId = (t.id || t.name || '').replace(/[^a-z0-9]/gi, '_');
       const _tTourKey = t.tour || 'pga';
@@ -28027,6 +28038,7 @@ function renderGolfLeaderboard(t) {
         ${_champ.country ? `<div style="font-size:0.72rem;color:#b45309;margin-top:1px">${_champ.country}</div>` : ''}
         <div style="font-size:0.82rem;font-weight:700;color:#92400e;margin-top:3px">${_totalStr(_champ) || 'E'} · 우승</div>
         ${_playoffLine}
+        ${_shortenedLine}
         <div id="gpw-${_tSafeId}" style="display:none"></div>
       </div>`;
     }
