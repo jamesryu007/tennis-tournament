@@ -2753,9 +2753,10 @@ async function _archiveGolfHistory(t) {
 
     const existing = await db.ref(`jmt/tournamentHistory/golf/${t.tour}/${year}/${safeKey}`).once('value');
     const existingVal = existing.val();
-    // 완전한 라운드 수로 저장된 경우만 스킵 — 중간 라운드로 조기 저장된 항목은 덮어쓰기 허용
+    // 현재 데이터보다 더 많은 라운드가 없는 경우만 스킵
+    // maxCompletedRounds 기준: ESPN이 R3 후 state=post를 잠깐 띄워 조기 아카이빙된 경우 R4 데이터로 교정 가능
     const existingCompletedRounds = existingVal?.completedRounds || 0;
-    if (existingVal?.winner?.name && existingCompletedRounds >= requiredRounds) {
+    if (existingVal?.winner?.name && existingCompletedRounds >= maxCompletedRounds) {
       console.log(`_archiveGolfHistory: already exists (complete) ${safeKey}`);
       return;
     }
