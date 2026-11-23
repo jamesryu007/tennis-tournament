@@ -2787,7 +2787,7 @@ let _pollDataRef = null;
 let db = null; // Firebase DB 인스턴스 (설정 후 초기화됨)
 
 // ══ 권한 ══
-const SW_VERSION = 'jamite-v1275';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
+const SW_VERSION = 'jamite-v1276';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
 const ADMIN_NAME = '유지원';                              // 최고 관리자 (회원 등록, 이력 삭제 등)
 const MANAGERS   = ['유지원', '천지은', '김승수', '배성두'];   // 모임·대진 생성, 다시추첨, 대진표 수정
 function isManager() { return MANAGERS.includes(state.identity && state.identity.name); }
@@ -27702,7 +27702,8 @@ function renderGolfLeaderboard(t) {
     const _isEndPastTab = t.endDate ? (new Date(t.endDate) < new Date()) : false;
     const _fullTabP = Object.values(t.leaderboard || {}).filter(p => !p.isCut && (p.scores||[]).filter(s=>s!==''&&s!=='-').length >= _maxPlayedActual);
     const _allFTab = _fullTabP.length > 0 && _fullTabP.every(p => p.thru === 'F');
-    const _maxPlayed = (t.state === 'post' || (_isEndPastTab && _allFTab && _maxPlayedActual < 4)) ? _maxPlayedActual : 4;
+    // 탭 축소: numberOfRounds 이상 완료 + 전원F 조건 — R3 완료 후 R4 대기 중 오탐 방지
+    const _maxPlayed = (t.state === 'post' || (_isEndPastTab && _allFTab && _maxPlayedActual >= (t.numberOfRounds || 4))) ? _maxPlayedActual : 4;
     const lbl = { all: '전체' };
     for (let i = 1; i <= 4; i++) lbl[String(i)] = (i === 4 || (i === _maxPlayed && _maxPlayed < 4)) ? 'Final' : `R${i}`;
     const rounds = ['all', ...Array.from({length: _maxPlayed}, (_, i) => String(i + 1))];
@@ -27849,7 +27850,9 @@ function renderGolfLeaderboard(t) {
   const _isEndDatePastEarly = t.endDate ? (new Date(t.endDate) < new Date()) : false;
   const _maxPlayedE = Math.min(Math.max(...players.filter(p=>!p.isCut).map(p=>(p.scores||[]).filter(s=>s!==''&&s!=='-').length).concat([0])), 4);
   const _fullPlayersE = players.filter(p=>!p.isCut && (p.scores||[]).filter(s=>s!==''&&s!=='-').length >= _maxPlayedE);
-  const _isDoneFallback = _isEndDatePastEarly && _maxPlayedE >= 1 && _fullPlayersE.length > 0 && _fullPlayersE.every(p => p.thru === 'F');
+  // numberOfRounds 이상 완료해야만 트리거 — R3 종료 후 R4 대기 중(state=in)인 상황 오탐 방지
+  // RSM Classic처럼 R3 완료 후 state=in + 전원 F이면 `_maxPlayedE(3) >= numberOfRounds(4)` 불만족 → 미트리거
+  const _isDoneFallback = _isEndDatePastEarly && _maxPlayedE >= (t.numberOfRounds || 4) && _fullPlayersE.length > 0 && _fullPlayersE.every(p => p.thru === 'F');
 
   const _renderRow = (p, isFav = false) => {
     // 홀별 스코어카드 캐시 등록 (홀 데이터 있는 라운드만)
