@@ -821,7 +821,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 .xmas-snow { position:fixed; top:-40px; pointer-events:none; z-index:9999; animation:xmasFall linear forwards; }
 @keyframes xmasFall { 0%{top:-40px;opacity:1} 85%{opacity:0.75} 100%{top:106vh;opacity:0} }
 /* 산타 썰매 — 오른쪽에서 왼쪽으로 수평 슬라이딩 */
-.xmas-santa-sled { position:fixed; top:28vh; left:110vw; z-index:9995; pointer-events:none; font-size:2.8rem; white-space:nowrap; line-height:1; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6)); animation:xmasSanta 5s cubic-bezier(.25,.46,.45,.94) forwards; }
+.xmas-santa-sled { position:fixed; top:36vh; left:110vw; z-index:9995; pointer-events:none; font-size:2.8rem; white-space:nowrap; line-height:1; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6)); animation:xmasSanta 5s cubic-bezier(.25,.46,.45,.94) forwards; }
 @keyframes xmasSanta { 0%{left:110vw;opacity:0} 8%{opacity:1} 42%{left:26vw} 58%{left:26vw} 92%{left:-130vw;opacity:1} 100%{left:-130vw;opacity:0} }
 /* ── 송년회 팝업 ───────────────────────────────────────────────── */
 #yearend-modal { z-index:980; background:rgba(0,0,0,0.88); align-items:center; justify-content:center; }
@@ -12186,19 +12186,7 @@ function switchPage(id) {
     if (_xmasSnowTimer) { clearInterval(_xmasSnowTimer); _xmasSnowTimer = null; }
     // 눈 + 랜덤으로 산타 또는 배너 첫 등장
     _xmasSnowBurst();
-    setTimeout(() => {
-      if (Math.random() < 0.5) {
-        const prev = document.querySelector('.xmas-santa-sled');
-        if (prev) prev.remove();
-        const el = document.createElement('div');
-        el.className = 'xmas-santa-sled';
-        el.innerHTML = '🦌🦌🛷🎅';
-        document.body.appendChild(el);
-        el.addEventListener('animationend', () => el.remove(), { once: true });
-      } else {
-        _xmasBannerSlide();
-      }
-    }, 300);
+    setTimeout(_xmasRandomSlide, 300);
     // 이후 3초마다 가벼운 눈 (최대 100회 = 300초)
     let _snowCount = 0;
     _xmasSnowTimer = setInterval(() => {
@@ -13892,12 +13880,27 @@ function _xmasBannerSlide() {
   el.addEventListener('animationend', () => el.remove(), { once: true });
 }
 
+function _xmasRandomSlide() {
+  // 산타 썰매와 메시지 배너를 동일 라인에서 랜덤 선택
+  if (Math.random() < 0.35) {
+    const prev = document.querySelector('.xmas-santa-sled');
+    if (prev) prev.remove();
+    const el = document.createElement('div');
+    el.className = 'xmas-santa-sled';
+    el.innerHTML = '🦌🦌🛷🎅';
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+  } else {
+    _xmasBannerSlide();
+  }
+}
+
 function _xmasStartBannerTimer() {
   if (!_xmasIsActive()) return;
   if (_xmasBannerTimer) { clearTimeout(_xmasBannerTimer); _xmasBannerTimer = null; }
   function _next() {
     const delay = 10000 + Math.random() * 5000; // 10~15초 랜덤
-    _xmasBannerTimer = setTimeout(() => { _xmasBannerSlide(); _next(); }, delay);
+    _xmasBannerTimer = setTimeout(() => { _xmasRandomSlide(); _next(); }, delay);
   }
   _next();
 }
