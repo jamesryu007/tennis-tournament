@@ -821,7 +821,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 .xmas-snow { position:fixed; top:-40px; pointer-events:none; z-index:9999; animation:xmasFall linear forwards; }
 @keyframes xmasFall { 0%{top:-40px;opacity:1} 85%{opacity:0.75} 100%{top:106vh;opacity:0} }
 /* 산타 이미지 — 왼쪽에서 오른쪽으로 비행 */
-.xmas-santa-img { position:fixed; top:24vh; left:-480px; width:min(60vw,360px); z-index:9994; pointer-events:none; animation:xmasSantaImg 6s cubic-bezier(.25,.46,.45,.94) forwards; }
+.xmas-santa-img { position:fixed; top:24vh; left:-480px; width:min(70vw,420px); z-index:9994; pointer-events:none; mix-blend-mode:multiply; animation:xmasSantaImg 6s cubic-bezier(.25,.46,.45,.94) forwards; }
 @keyframes xmasSantaImg { 0%{left:-480px;opacity:0} 8%{opacity:1} 40%{left:25vw} 60%{left:25vw} 92%{left:110vw;opacity:1} 100%{left:110vw;opacity:0} }
 /* 산타 썰매 — 오른쪽에서 왼쪽으로 수평 슬라이딩 */
 .xmas-santa-sled { position:fixed; top:36vh; left:110vw; z-index:9995; pointer-events:none; font-size:2.8rem; white-space:nowrap; line-height:1; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6)); animation:xmasSanta 5s cubic-bezier(.25,.46,.45,.94) forwards; }
