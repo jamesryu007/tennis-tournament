@@ -13847,7 +13847,8 @@ changeCheckinPhotoRandom();
 
 // ══ 크리스마스 테마 ══════════════════════════════════════════════
 let _xmasSnowTimer   = null; // 크리스마스 눈 반복 타이머
-let _xmasBannerTimer = null; // 크리스마스 배너 타이머
+let _xmasBannerTimer = null; // 크리스마스 이모지+배너 타이머
+let _xmasImgTimer    = null; // 크리스마스 산타 이미지 타이머
 function _xmasIsActive() {
   const now = new Date(), m = now.getMonth(), d = now.getDate();
   return (m === 10 && d >= 29) || m === 11 || (m === 0 && d <= 1);
@@ -13894,12 +13895,10 @@ function _xmasSantaImgSlide() {
   el.addEventListener('animationend', () => el.remove(), { once: true });
 }
 
-function _xmasRandomSlide() {
-  // 이미지 산타 / 이모지 썰매 / 메시지 배너 랜덤
-  const r = Math.random();
-  if (r < 0.33) {
-    _xmasSantaImgSlide();
-  } else if (r < 0.55) {
+// 이모지 썰매 or 메시지 배너 (오른→왼)
+function _xmasTextRandom() {
+  if (!_xmasIsActive()) return;
+  if (Math.random() < 0.4) {
     const prev = document.querySelector('.xmas-santa-sled');
     if (prev) prev.remove();
     const el = document.createElement('div');
@@ -13914,14 +13913,24 @@ function _xmasRandomSlide() {
 
 function _xmasStartBannerTimer() {
   if (!_xmasIsActive()) return;
+  // 이모지+배너 타이머 (오른→왼, 10~15초 랜덤)
   if (_xmasBannerTimer) { clearTimeout(_xmasBannerTimer); _xmasBannerTimer = null; }
-  function _next(delay) {
+  function _nextText(delay) {
     _xmasBannerTimer = setTimeout(() => {
-      _xmasRandomSlide();
-      _next(10000 + Math.random() * 5000); // 이후 10~15초 랜덤
+      _xmasTextRandom();
+      _nextText(10000 + Math.random() * 5000);
     }, delay);
   }
-  _next(3000); // 첫 슬라이드는 3초 후
+  _nextText(3000); // 첫 등장 3초 후
+  // 산타 이미지 타이머 (왼→오른, 13~20초 랜덤 — 엇박자)
+  if (_xmasImgTimer) { clearTimeout(_xmasImgTimer); _xmasImgTimer = null; }
+  function _nextImg(delay) {
+    _xmasImgTimer = setTimeout(() => {
+      _xmasSantaImgSlide();
+      _nextImg(13000 + Math.random() * 7000);
+    }, delay);
+  }
+  _nextImg(8000); // 첫 이미지는 8초 후 (텍스트와 엇박자)
 }
 
 function _xmasSnowLight() {
