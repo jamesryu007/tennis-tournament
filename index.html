@@ -14390,9 +14390,12 @@ function renderAtpTournamentSelector() {
       if (!refDate) return false;
       if (Date.now() - new Date(refDate).getTime() > 5 * 24 * 60 * 60 * 1000) return false;
     }
-    // 매치 데이터 없는 빈 대회 제외 (ESPN 중복 ID 방지)
+    // 매치 데이터 없는 빈 대회 제외 (ESPN 중복 ID 방지) — 단, 미래 대회는 허용
     const _mCnt = Array.isArray(t.matches) ? t.matches.length : Object.keys(t.matches || {}).length;
-    if (_mCnt === 0) return false;
+    if (_mCnt === 0) {
+      const _start = t.tournamentInfo?.startDate;
+      if (!_start || new Date(_start) <= new Date()) return false; // 과거/현재 & 매치없음 → 제외
+    }
     return true;
   });
   if (others.length === 0) { el.style.display = 'none'; return; }
