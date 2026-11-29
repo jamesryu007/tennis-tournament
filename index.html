@@ -12177,8 +12177,19 @@ function switchPage(id) {
   if(id === 'checkin') {
     changeCheckinPhotoRandom();
   }
-  // 크리스마스 시즌: 탭 전환 시 눈송이 낙하
-  _xmasSnowBurst();
+  // 크리스마스 시즌: 탭 전환 시 눈+산타 동시 등장
+  if (_xmasIsActive()) {
+    _xmasSnowBurst();
+    setTimeout(() => {
+      const prev = document.querySelector('.xmas-santa-sled');
+      if (prev) prev.remove();
+      const el = document.createElement('div');
+      el.className = 'xmas-santa-sled';
+      el.innerHTML = '🦌🦌🛷🎅';
+      document.body.appendChild(el);
+      el.addEventListener('animationend', () => el.remove(), { once: true });
+    }, 300);
+  }
   if(id === 'matches') {
     // 토(6) 08:00~14:00: 오늘의 경기, 그 외 시간/요일: 자.만.추.
     const _now = new Date();
