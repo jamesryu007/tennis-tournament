@@ -12177,8 +12177,11 @@ function switchPage(id) {
   if(id === 'checkin') {
     changeCheckinPhotoRandom();
   }
-  // 크리스마스 시즌: 탭 전환 시 눈+산타 동시 등장
+  // 크리스마스 시즌: 탭 전환 시 산타 등장 + 눈 300초(100회×3초) 반복
   if (_xmasIsActive()) {
+    // 이전 탭 눈 타이머 클리어
+    if (_xmasSnowTimer) { clearInterval(_xmasSnowTimer); _xmasSnowTimer = null; }
+    // 산타+눈 첫 등장
     _xmasSnowBurst();
     setTimeout(() => {
       const prev = document.querySelector('.xmas-santa-sled');
@@ -12189,6 +12192,12 @@ function switchPage(id) {
       document.body.appendChild(el);
       el.addEventListener('animationend', () => el.remove(), { once: true });
     }, 300);
+    // 이후 3초마다 가벼운 눈 (최대 100회 = 300초)
+    let _snowCount = 0;
+    _xmasSnowTimer = setInterval(() => {
+      _xmasSnowLight();
+      if (++_snowCount >= 100) { clearInterval(_xmasSnowTimer); _xmasSnowTimer = null; }
+    }, 3000);
   }
   if(id === 'matches') {
     // 토(6) 08:00~14:00: 오늘의 경기, 그 외 시간/요일: 자.만.추.
@@ -13818,6 +13827,7 @@ changeCheckinPhotoRandom();
 
 
 // ══ 크리스마스 테마 ══════════════════════════════════════════════
+let _xmasSnowTimer = null; // 크리스마스 눈 반복 타이머
 function _xmasIsActive() {
   const now = new Date(), m = now.getMonth(), d = now.getDate();
   return (m === 10 && d >= 29) || m === 11 || (m === 0 && d <= 1);
@@ -13830,6 +13840,24 @@ function _xmasInit() {
   const titleSpan = document.querySelector('.app-header span[style*="color:#2563eb"]');
   if (titleSpan && !document.getElementById('xmas-title-deco')) {
     titleSpan.insertAdjacentHTML('afterend', '<span id="xmas-title-deco" style="font-size:1.2rem;margin-left:3px">🎄</span>');
+  }
+}
+
+function _xmasSnowLight() {
+  if (!_xmasIsActive()) return;
+  const flakes = ['❄','❅','❆','✦','⋆','*'];
+  const colors = ['#ffffff','#aad4ff','#ffd700','#ffecb3','#c8e6ff'];
+  for (let i = 0; i < 5; i++) {
+    const el = document.createElement('div');
+    el.className = 'xmas-snow';
+    el.textContent = flakes[i % flakes.length];
+    el.style.left               = (Math.random() * 96) + 'vw';
+    el.style.fontSize           = (0.65 + Math.random() * 1.1) + 'rem';
+    el.style.color              = colors[Math.floor(Math.random() * colors.length)];
+    el.style.animationDuration  = (5 + Math.random() * 7) + 's';
+    el.style.animationDelay     = (Math.random() * 1) + 's';
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove(), { once: true });
   }
 }
 
