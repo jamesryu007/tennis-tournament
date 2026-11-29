@@ -13927,7 +13927,7 @@ function _xmasStartBannerTimer() {
   function _nextText(delay) {
     _xmasBannerTimer = setTimeout(() => {
       _xmasTextRandom();
-      _nextText(10000 + Math.random() * 5000);
+      _nextText(15000 + Math.random() * 10000);
     }, delay);
   }
   _nextText(3000); // 첫 등장 3초 후
