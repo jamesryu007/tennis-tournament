@@ -811,6 +811,21 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 .bz-star{font-size:1.25rem;cursor:pointer;color:#d1d5db;transition:color 0.1s;-webkit-tap-highlight-color:transparent}
 .bz-star.on{color:#f59e0b}
 #bz-picker-filter::-webkit-scrollbar{display:none}
+
+/* ── 송년회 팝업 ───────────────────────────────────────────────── */
+#yearend-modal { z-index:980; background:rgba(0,0,0,0.88); align-items:center; justify-content:center; }
+.ye-card { width:min(88vw,380px); max-height:88vh; overflow-y:auto; border-radius:24px; background:#fff; box-shadow:0 12px 60px rgba(0,0,0,0.6); animation:yeSlideUp 0.5s cubic-bezier(.36,1.4,.64,1) both; }
+@keyframes yeSlideUp { 0%{transform:translateY(80px);opacity:0} 100%{transform:translateY(0);opacity:1} }
+.ye-header { background:linear-gradient(145deg,#1a0800,#7c3600,#c8780a,#f5c030,#e8aa00,#7c3600,#1a0800); background-size:300% 300%; padding:28px 20px 22px; text-align:center; border-radius:24px 24px 0 0; animation:yeGold 4s ease 3; }
+@keyframes yeGold { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
+.ye-award { padding:15px 20px; border-bottom:1px solid #f1f5f9; display:flex; align-items:center; gap:14px; }
+.ye-award:last-child { border-bottom:none; }
+.ye-award-icon { font-size:2.4rem; flex-shrink:0; animation:yePop 0.5s cubic-bezier(.36,1.6,.64,1) both; }
+@keyframes yePop { 0%{transform:scale(0) rotate(-15deg)} 100%{transform:scale(1) rotate(0)} }
+.ye-award-label { font-size:0.68rem; font-weight:800; color:#94a3b8; letter-spacing:0.8px; text-transform:uppercase; margin-bottom:3px; }
+.ye-award-winner { font-size:1.08rem; font-weight:900; color:#1e293b; letter-spacing:-0.2px; }
+
+/* ── 크리스마스 눈송이 ──────────────────────────────────────────── */
 </style>
 <!-- Firebase SDK (compat) -->
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -2787,7 +2802,7 @@ let _pollDataRef = null;
 let db = null; // Firebase DB 인스턴스 (설정 후 초기화됨)
 
 // ══ 권한 ══
-const SW_VERSION = 'jamite-v1268';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
+const SW_VERSION = 'jamite-v1277';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
 const ADMIN_NAME = '유지원';                              // 최고 관리자 (회원 등록, 이력 삭제 등)
 const MANAGERS   = ['유지원', '천지은', '김승수', '배성두'];   // 모임·대진 생성, 다시추첨, 대진표 수정
 function isManager() { return MANAGERS.includes(state.identity && state.identity.name); }
@@ -13376,8 +13391,8 @@ function selectIdentity(name) {
   }
 
   // identity 선택 후 오늘 스포트라이트 아직 안 봤으면 팝업 시도
-  // (앱 첫 기동 시 identity 미설정 → 모달 선택 후 여기서 재트리거)
-  if (localStorage.getItem('jmt_spotlight_seen') !== window._spotlightToday) {
+  // (앱 첫 기동 시 identity 미설정 → 모달 선택 후 여기서 재트리거, 송년회 팝업 미확인 시 스킵)
+  if (localStorage.getItem('jmt_spotlight_seen') !== window._spotlightToday && localStorage.getItem('jmt_yearend_2026')) {
     setTimeout(_spotlightInit, 400);
   }
 }
@@ -13711,8 +13726,8 @@ changeCheckinPhotoRandom();
       db = firebase.database();
       setupFirebaseListeners(); // 리스너가 초기 데이터 로드 + 렌더링 처리
       changeTeamPhotoRandom(); // db 초기화 후 랜드스케이프 사진 재로드
-      // 스포트라이트 팝업 초기화 (오늘 첫 기동 시만 표시)
-      if (localStorage.getItem('jmt_spotlight_seen') !== window._spotlightToday) {
+      // 스포트라이트 팝업 초기화 (오늘 첫 기동 시만 표시, 송년회 팝업 미확인 시 스킵)
+      if (localStorage.getItem('jmt_spotlight_seen') !== window._spotlightToday && localStorage.getItem('jmt_yearend_2026')) {
         setTimeout(() => _spotlightInit(), 300); // 로고 팝업 1초 후 실행 (arrow wrapper: 실행 시점에 함수 조회)
       }
       // BZ_REF 등 하위 const가 초기화된 후 실행 (TDZ 방지)
@@ -13748,6 +13763,7 @@ changeCheckinPhotoRandom();
     if(loadIdentity()) {
       updateIdentityUI();
       updatePermissionUI();
+      showYearendPopup();
     } else {
       // 미선택 → 600ms 후 모달 (Firebase 데이터 로드 여유 시간)
       setTimeout(openIdentityModal, 600);
@@ -13776,6 +13792,21 @@ changeCheckinPhotoRandom();
   }
 })();
 
+// ══ 송년회 팝업 ══════════════════════════════════════════════════
+function showYearendPopup() {
+  const KEY = 'jmt_yearend_2026';
+  if (localStorage.getItem(KEY)) return;
+  setTimeout(() => {
+    const el = document.getElementById('yearend-modal');
+    if (el) el.classList.add('open');
+  }, 1200);
+}
+function closeYearendModal() {
+  localStorage.setItem('jmt_yearend_2026', '1');
+  const el = document.getElementById('yearend-modal');
+  if (el) el.classList.remove('open');
+}
+
 // Firebase 미초기화 감지 → SW 캐시 삭제 후 새로고침 (구버전 SW 캐시 자가 치료)
 // sessionStorage 플래그로 무한 루프 방지, 온라인 상태에서만 실행
 if (!db && 'caches' in window && navigator.onLine && !sessionStorage.getItem('_jmt_cache_cleared')) {
@@ -13792,6 +13823,9 @@ if (!db && 'caches' in window && navigator.onLine && !sessionStorage.getItem('_j
 // ── ATP 상태 ──────────────────────────────────────────────────────
 const LS_FAV_PLAYERS = 'jmt_favPlayers'; // localStorage 키 (사용자별 접미사)
 
+const wtaState = {
+  tournaments: {},          // id → {tournamentInfo, matches, updatedAt}
+};
 const atpState = {
   tournaments: {},          // id → {tournamentInfo, matches, updatedAt} (멀티대회)
   selectedTournamentId: null, // null = primary 자동선택
@@ -13874,6 +13908,15 @@ function initAtpListeners() {
       atpState.tournamentInfo = sel.tournamentInfo;
       atpState.matches = sel.matches || [];
     }
+    if (document.getElementById('page-atp').classList.contains('active')) renderAtpTournamentSelector();
+  });
+
+  db.ref('jmt/wtaData/tournaments').on('value', snap => {
+    const tourData = snap.val() || {};
+    Object.keys(wtaState.tournaments).forEach(id => {
+      if (!tourData[id]) delete wtaState.tournaments[id];
+    });
+    Object.assign(wtaState.tournaments, tourData);
     if (document.getElementById('page-atp').classList.contains('active')) renderAtpTournamentSelector();
   });
 
@@ -14101,7 +14144,7 @@ function _pickBestTournament() {
 
 // ── ATP 대회 선택 (멀티 대회 동시 개최 시) ────────────────────────
 function selectAtpTournament(id) {
-  const sel = atpState.tournaments[id];
+  const sel = atpState.tournaments[id] || wtaState.tournaments[id];
   if (!sel) return;
   atpState.selectedTournamentId = id;
   atpState.tournamentInfo = sel.tournamentInfo;
@@ -14114,7 +14157,10 @@ function selectAtpTournament(id) {
 function renderAtpTournamentSelector() {
   const el = document.getElementById('atp-tournament-selector');
   if (!el) return;
-  const ts = Object.values(atpState.tournaments || {}).filter(t => t && t.tournamentInfo && t.tournamentInfo.id);
+  const ts = [
+    ...Object.values(atpState.tournaments || {}),
+    ...Object.values(wtaState.tournaments || {}),
+  ].filter(t => t && t.tournamentInfo && t.tournamentInfo.id);
   const selId = atpState.selectedTournamentId || (atpState.tournamentInfo && atpState.tournamentInfo.id);
 
   // 현재 보여지는 대회 제외 — String() 변환으로 타입 불일치 방지
@@ -14146,14 +14192,17 @@ function renderAtpTournamentSelector() {
     return true;
   });
   if (others.length === 0) { el.style.display = 'none'; return; }
-  // 티어별 그룹핑 드롭다운 — Major > 1000 > 500 > 250
-  const TIER_O = { grandslam: 0, atp1000: 1, atp500: 2, atp250: 3 };
-  const TIER_LBL = { grandslam: 'Major', atp1000: '1000', atp500: '500', atp250: '250' };
+  // 티어별 그룹핑 드롭다운 — Major > ATP1000 > ATP500 > ATP250 > WTA1000 > WTA500 > WTA250
+  const TIER_O = { grandslam: 0, atp1000: 1, atp500: 2, atp250: 3, wta1000: 4, wta500: 5, wta250: 6 };
+  const TIER_LBL = { grandslam: 'Major', atp1000: '1000', atp500: '500', atp250: '250', wta1000: 'W1000', wta500: 'W500', wta250: 'W250' };
   const TIER_C = {
     grandslam: { bg: '#fef3c7', border: '#f59e0b', color: '#78350f' },
     atp1000:   { bg: '#ede9fe', border: '#8b5cf6', color: '#4c1d95' },
     atp500:    { bg: '#dbeafe', border: '#3b82f6', color: '#1e3a8a' },
     atp250:    { bg: '#f1f5f9', border: '#94a3b8', color: '#334155' },
+    wta1000:   { bg: '#fce7f3', border: '#ec4899', color: '#831843' },
+    wta500:    { bg: '#fdf2f8', border: '#f472b6', color: '#9d174d' },
+    wta250:    { bg: '#fdf4ff', border: '#d8b4fe', color: '#581c87' },
   };
   // 티어별 그룹 생성
   const groups = {};
@@ -14194,6 +14243,9 @@ const TIER_STYLE = {
   atp1000:   { bg: 'linear-gradient(135deg,#ede9fe,#ddd6fe)', border: '#8b5cf6', color: '#4c1d95', badge: 'ATP 1000',      badgeBg: '#8b5cf6', badgeColor: '#fff' },
   atp500:    { bg: 'linear-gradient(135deg,#dbeafe,#bfdbfe)', border: '#3b82f6', color: '#1e3a8a', badge: 'ATP 500',       badgeBg: '#3b82f6', badgeColor: '#fff' },
   atp250:    { bg: 'linear-gradient(135deg,#f1f5f9,#e2e8f0)', border: '#94a3b8', color: '#334155', badge: 'ATP 250',       badgeBg: '#94a3b8', badgeColor: '#fff' },
+  wta1000:   { bg: 'linear-gradient(135deg,#fce7f3,#fbcfe8)', border: '#ec4899', color: '#831843', badge: 'WTA 1000',      badgeBg: '#ec4899', badgeColor: '#fff' },
+  wta500:    { bg: 'linear-gradient(135deg,#fdf2f8,#fce7f3)', border: '#f472b6', color: '#9d174d', badge: 'WTA 500',       badgeBg: '#f472b6', badgeColor: '#fff' },
+  wta250:    { bg: 'linear-gradient(135deg,#fdf4ff,#f5d0fe)', border: '#d8b4fe', color: '#581c87', badge: 'WTA 250',       badgeBg: '#c084fc', badgeColor: '#fff' },
 };
 // ── 그랜드 슬램 대회별 고유 색상 ─────────────────────────────────
 const GS_STYLE = {
@@ -14536,15 +14588,16 @@ function renderAtpFavMatches() {
 // ── Grand Slam 라운드 순서 ────────────────────────────────────────
 // ── 라운드 정의 (모든 티어 공통) ─────────────────────────────────
 const ROUND_ORDER = [
-  'Qualifying','First Round','Second Round','Third Round','Fourth Round',
+  'Group Stage','Qualifying','First Round','Second Round','Third Round','Fourth Round',
   'Quarterfinals','Semifinals','Final'
 ];
 const ROUND_LABEL = {
-  'Qualifying':'Q','First Round':'R1','Second Round':'R2','Third Round':'R3',
+  'Group Stage':'그룹','Qualifying':'Q','First Round':'R1','Second Round':'R2','Third Round':'R3',
   'Fourth Round':'R4','Quarterfinals':'QF','Semifinals':'SF','Final':'🏆'
 };
 function getRoundKey(roundName) {
   if (!roundName) return '';
+  if (/group\s*stage/i.test(roundName))       return 'Group Stage';
   if (/qualif/i.test(roundName))              return 'Qualifying';
   if (/first|round\s*1\b/i.test(roundName))   return 'First Round';
   if (/second|round\s*2\b/i.test(roundName))  return 'Second Round';
@@ -16910,8 +16963,13 @@ async function triggerAtpRefresh() {
 <!-- ── 스포트라이트 팝업 ── -->
 <div id="spotlight-popup" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.88);align-items:center;justify-content:center;padding:20px;box-sizing:border-box" onclick="_spotlightTouch()">
   <div id="spotlight-card" style="background:#fff;border-radius:24px;max-width:340px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.5)">
-    <div id="spotlight-photo-wrap" style="display:none;width:100%;height:200px;overflow:hidden;position:relative">
-      <img id="spotlight-photo-img" src="" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center 80%;display:block">
+    <div id="spotlight-photo-wrap" style="display:none;width:100%;height:280px;overflow:hidden;position:relative">
+      <img id="spotlight-photo-img" src="" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center top;display:block">
+      <div id="spotlight-pos-btns" style="display:none;position:absolute;bottom:8px;right:8px;display:flex;gap:4px">
+        <button onclick="_spotlightSetPos('center top')"    style="padding:4px 8px;border-radius:12px;font-size:0.68rem;font-weight:700;border:none;background:rgba(0,0,0,0.52);color:#fff;cursor:pointer">상</button>
+        <button onclick="_spotlightSetPos('center center')" style="padding:4px 8px;border-radius:12px;font-size:0.68rem;font-weight:700;border:none;background:rgba(0,0,0,0.52);color:#fff;cursor:pointer">중</button>
+        <button onclick="_spotlightSetPos('center bottom')" style="padding:4px 8px;border-radius:12px;font-size:0.68rem;font-weight:700;border:none;background:rgba(0,0,0,0.52);color:#fff;cursor:pointer">하</button>
+      </div>
     </div>
     <div style="background:linear-gradient(135deg,#1a5c38,#2d9e5f);padding:26px 20px 20px;text-align:center">
       <div style="font-size:0.6rem;color:rgba(255,255,255,0.65);letter-spacing:2.5px;font-weight:700;text-transform:uppercase;margin-bottom:10px">이번 주 주인공 🎾</div>
@@ -17016,7 +17074,11 @@ function _showSpotlightPopup(data, photoUrl) {
   const photoImg  = document.getElementById('spotlight-photo-img');
   if (photoWrap && photoImg && photoUrl) {
     photoImg.src = photoUrl;
+    photoImg.style.objectPosition = data.photoPosition || 'center top';
     photoWrap.style.display = 'block';
+    // 슈퍼 관리자(유지원)만 위치 조정 버튼 표시
+    const posBtns = document.getElementById('spotlight-pos-btns');
+    if (posBtns) posBtns.style.display = isAdmin() ? 'flex' : 'none';
   } else if (photoWrap) {
     photoWrap.style.display = 'none';
   }
@@ -17034,6 +17096,17 @@ function _showSpotlightPopup(data, photoUrl) {
     }).join('');
   // 팝업 표시
   pop.style.display = 'flex';
+}
+
+// ── 사진 위치 조정 (관리자 전용) ─────────────────────────────────
+async function _spotlightSetPos(pos) {
+  event && event.stopPropagation();
+  const img = document.getElementById('spotlight-photo-img');
+  if (img) img.style.objectPosition = pos;
+  const today = window._spotlightToday;
+  if (today && db) {
+    await db.ref(`jmt/spotlight/daily/${today}/photoPosition`).set(pos).catch(fbErr);
+  }
 }
 
 // ── 관리자 테스트 함수 ───────────────────────────────────────────
@@ -27655,9 +27728,13 @@ function renderGolfLeaderboard(t) {
   const _roundTabsHtml = () => {
     if (!t) return '';
     // state=post이고 실제 완료 라운드 < 4이면 해당 탭만 표시 (천재지변 단축 대회 대응)
-    const _maxPlayed = t.state === 'post'
-      ? Math.min(Math.max(...Object.values(t.leaderboard || {}).filter(p => !p.isCut).map(p => (p.scores || []).filter(s => s !== '' && s !== '-').length).concat([0])), 4)
-      : 4;
+    const _maxPlayedActual = Math.min(Math.max(...Object.values(t.leaderboard || {}).filter(p => !p.isCut).map(p => (p.scores || []).filter(s => s !== '' && s !== '-').length).concat([0])), 4);
+    // ESPN state='post' 지연 대응: 종료일 경과 + 비컷 완주 선수 전원 F → 실제 라운드 수로 탭 축소
+    const _isEndPastTab = t.endDate ? (new Date(t.endDate) < new Date()) : false;
+    const _fullTabP = Object.values(t.leaderboard || {}).filter(p => !p.isCut && (p.scores||[]).filter(s=>s!==''&&s!=='-').length >= _maxPlayedActual);
+    const _allFTab = _fullTabP.length > 0 && _fullTabP.every(p => p.thru === 'F');
+    // 탭 축소: numberOfRounds 이상 완료 + 전원F 조건 — R3 완료 후 R4 대기 중 오탐 방지
+    const _maxPlayed = (t.state === 'post' || (_isEndPastTab && _allFTab && _maxPlayedActual >= (t.numberOfRounds || 4))) ? _maxPlayedActual : 4;
     const lbl = { all: '전체' };
     for (let i = 1; i <= 4; i++) lbl[String(i)] = (i === 4 || (i === _maxPlayed && _maxPlayed < 4)) ? 'Final' : `R${i}`;
     const rounds = ['all', ...Array.from({length: _maxPlayed}, (_, i) => String(i + 1))];
@@ -27699,8 +27776,10 @@ function renderGolfLeaderboard(t) {
       const _effLen = (p.scores || []).filter(s => s !== '' && s !== '-').length;
       if (_effLen < _cutThreshold) {
         p.isCut = true;
-      } else if (t.state === 'post') {
-        p.isCut = false; // 대회 종료 후: 충분한 라운드 있으면 잘못된 컷 플래그 해제
+      } else if (t.state === 'post' && _effLen >= _maxScoreLen) {
+        // 최대 라운드를 완주한 선수만 isCut 해제 (2라운드 컷 탈락 선수는 그대로 유지)
+        // _maxScoreLen-1 조건이면 단축 대회에서 컷 선수가 비컷으로 오분류됨 (RSM Classic 사례)
+        p.isCut = false;
       }
     });
   }
@@ -27765,7 +27844,10 @@ function renderGolfLeaderboard(t) {
   const _golfTourKey = t.tour === 'lpga' ? 'lpga' : 'pga';
   // 라운드 수 계산 (최대 4) — _renderRow보다 앞에 선언해야 클로저에서 사용 가능
   const maxScoreRounds = Math.min(Math.max(...displayPlayers.map(p=>(p.scores||[]).length), 0), 4);
-  const rndLabels = ['R1','R2','R3','Final'];
+  // 단축 대회(3라운드 등)는 마지막 라운드를 'Final'로 표시 — 4라운드는 기존 동일
+  const rndLabels = Array.from({length: 4}, (_, i) =>
+    (i === 3 || i === maxScoreRounds - 1) ? 'Final' : `R${i + 1}`
+  );
   const CHIP_W = 32; // 라운드 칩 고정 너비(px)
   const TOT_W  = 36; // 합계 칩 너비
   const THR_W  = 28; // 진행 너비
@@ -27794,6 +27876,14 @@ function renderGolfLeaderboard(t) {
     }
     return result;
   })();
+
+  // ESPN state='post' 지연 대응: 종료일 경과 + 비컷 완주 선수 전원 thru='F' → 완료로 간주
+  const _isEndDatePastEarly = t.endDate ? (new Date(t.endDate) < new Date()) : false;
+  const _maxPlayedE = Math.min(Math.max(...players.filter(p=>!p.isCut).map(p=>(p.scores||[]).filter(s=>s!==''&&s!=='-').length).concat([0])), 4);
+  const _fullPlayersE = players.filter(p=>!p.isCut && (p.scores||[]).filter(s=>s!==''&&s!=='-').length >= _maxPlayedE);
+  // numberOfRounds 이상 완료해야만 트리거 — R3 종료 후 R4 대기 중(state=in)인 상황 오탐 방지
+  // RSM Classic처럼 R3 완료 후 state=in + 전원 F이면 `_maxPlayedE(3) >= numberOfRounds(4)` 불만족 → 미트리거
+  const _isDoneFallback = _isEndDatePastEarly && _maxPlayedE >= (t.numberOfRounds || 4) && _fullPlayersE.length > 0 && _fullPlayersE.every(p => p.thru === 'F');
 
   const _renderRow = (p, isFav = false) => {
     // 홀별 스코어카드 캐시 등록 (홀 데이터 있는 라운드만)
@@ -27824,9 +27914,9 @@ function renderGolfLeaderboard(t) {
     const totalDisp  = roundIdx !== null ? ((p.scores||[])[roundIdx] || '-') : (_totalStr(p) || 'E');
     const totalColor = scoreColor(totalDisp);
     // 대회 종료 후 stale ESPN 데이터가 숫자 thru를 남기는 버그 방지 — post면 'F' 강제
-    const thruText   = (t.state === 'post' && !p.isCut) ? 'F' : (p.thru && p.thru!=='-' ? (p.thru==='F' ? 'F' : (isNaN(parseInt(p.thru)) ? p.thru : parseInt(p.thru)+'H')) : '-');
+    const thruText   = ((t.state === 'post' || _isDoneFallback) && !p.isCut) ? 'F' : (p.thru && p.thru!=='-' ? (p.thru==='F' ? 'F' : (isNaN(parseInt(p.thru)) ? p.thru : parseInt(p.thru)+'H')) : '-');
     // 대회 완료 후 1위 선수에게 우승 표시
-    const isChampion = t.state === 'post' && roundIdx === null && p._calcRank === 1;
+    const isChampion = (t.state === 'post' || _isDoneFallback) && roundIdx === null && p._calcRank === 1;
     const thruColor  = p.thru==='F' ? '#16a34a' : (p.state==='in'||p.state==='active') ? '#f59e0b' : '#94a3b8';
     // 스코어 칩 헬퍼
     const _chip = (v, big=false) => {
@@ -27944,12 +28034,11 @@ function renderGolfLeaderboard(t) {
   // 예외: 천재지변 단축 대회 — endDate 경과 후 + n-1 라운드 완료 (R4 취소 등)
   // endDate 형식이 "2026-11-01T04:00Z" 이므로 new Date() 직접 파싱
   const _isEndDatePast = t.endDate ? (new Date(t.endDate) < new Date()) : false;
-  const _postAllDone = t.state === 'post' && _fullRoundPlayers.length > 0 && (
-    _validRounds ||                                      // 원칙: 전 라운드 완료
-    (_isEndDatePast && _maxRounds >= _totalRounds - 1)  // 예외: 천재지변 단축 (종료일 경과 후)
+  const _postAllDone = _fullRoundPlayers.length > 0 && (
+    (t.state === 'post' && (_validRounds || (_isEndDatePast && _maxRounds >= _totalRounds - 1))) ||
+    _isDoneFallback  // ESPN state='post' 지연 대응: 종료일 경과 + 비컷 전원 F
   );
-  // 배너는 ESPN이 state='post'로 전환한 후에만 표시 (_postAllDone만 사용)
-  // state=in 중 배너 표시(_allFinalDone)는 사전입력 오판 위험이 높아 제거 (보수적 정책)
+  // _isDoneFallback: thru='F'는 ESPN이 실제 완주 후만 설정 → 사전입력 'E' 오판 방지에 안전
   // 라운드 합산으로 실제 토탈 계산 (ESPN total 필드 오류 대비)
   // .slice(0,4): ESPN이 플레이오프 홀 스코어를 5번째 이후에 추가하므로 4라운드만 사용
   const _calcTotal = (p) => {
@@ -27972,8 +28061,17 @@ function renderGolfLeaderboard(t) {
       const _playoffWith = displayPlayers.filter(p =>
         p !== _champ && _realScoreCount(p) >= _maxRounds && _calcTotal(p) === _champCalcTotal && _champCalcTotal !== 9999
       );
-      const _playoffLine = _playoffWith.length > 0
-        ? `<div style="font-size:0.72rem;color:#7c3aed;margin-top:5px;font-weight:700">🔄 ${_playoffWith.map(p => p.name).join(', ')}와 연장 승부 끝 우승</div>`
+      // 공동우승 vs 연장전 구분: 우승자에게 추가 라운드(연장 홀) 없으면 공동우승
+      // .length 대신 실제 비어있지 않은 스코어 수 사용 (ESPN 빈 사전슬롯 오탐 방지)
+      const _champHasExtraRound = _realScoreCount(_champ) > _maxRounds;
+      const _playoffLine = (!_champHasExtraRound && _playoffWith.length > 0)
+        ? `<div style="font-size:0.72rem;color:#b45309;margin-top:5px;font-weight:700">🏆 ${_playoffWith.map(p => p.name).join(', ')}와 공동우승</div>`
+        : (_champHasExtraRound && _playoffWith.length > 0)
+          ? `<div style="font-size:0.72rem;color:#7c3aed;margin-top:5px;font-weight:700">🔄 ${_playoffWith.map(p => p.name).join(', ')}와 연장 승부 끝 우승</div>`
+          : '';
+      // 단축 대회 표기
+      const _shortenedLine = (_maxRounds < _totalRounds)
+        ? `<div style="font-size:0.68rem;color:#7c3aed;margin-top:4px;font-weight:600">⚡ ${_maxRounds}라운드 단축 대회</div>`
         : '';
       const _tSafeId = (t.id || t.name || '').replace(/[^a-z0-9]/gi, '_');
       const _tTourKey = t.tour || 'pga';
@@ -27985,6 +28083,7 @@ function renderGolfLeaderboard(t) {
         ${_champ.country ? `<div style="font-size:0.72rem;color:#b45309;margin-top:1px">${_champ.country}</div>` : ''}
         <div style="font-size:0.82rem;font-weight:700;color:#92400e;margin-top:3px">${_totalStr(_champ) || 'E'} · 우승</div>
         ${_playoffLine}
+        ${_shortenedLine}
         <div id="gpw-${_tSafeId}" style="display:none"></div>
       </div>`;
     }
@@ -29123,6 +29222,51 @@ async function _triggerGolfNewsRefresh() {
     </div>
     <button onclick="bzSaveResto()" style="width:100%;padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-size:0.95rem;font-weight:800;cursor:pointer;margin-bottom:8px;font-family:inherit">저장하기</button>
     <button id="bz-resto-delete-btn" onclick="bzDeleteResto()" style="display:none;width:100%;padding:12px;border-radius:12px;border:1.5px solid #fca5a5;background:#fff;color:#dc2626;font-size:0.88rem;font-weight:700;cursor:pointer;font-family:inherit">삭제</button>
+  </div>
+</div>
+
+<!-- ══ 송년회 팝업 ══ -->
+<div id="yearend-modal" class="modal-overlay" onclick="if(event.target===this)closeYearendModal()">
+  <div class="ye-card">
+    <div class="ye-header">
+      <div style="font-size:2rem;margin-bottom:6px">🎊</div>
+      <div style="font-size:1.3rem;font-weight:900;color:#fff8dc;letter-spacing:-0.3px;text-shadow:0 2px 8px rgba(0,0,0,0.5)">2026 자미터 송년회</div>
+      <div style="font-size:0.95rem;font-weight:800;color:#ffd700;margin-top:5px;text-shadow:0 1px 4px rgba(0,0,0,0.4)">시상식</div>
+      <div style="font-size:0.72rem;color:rgba(255,248,192,0.8);margin-top:8px;letter-spacing:0.3px">2026년 11월 28일</div>
+    </div>
+    <div style="background:#fffef8">
+      <div class="ye-award">
+        <div class="ye-award-icon" style="animation-delay:0.15s">🏆</div>
+        <div>
+          <div class="ye-award-label">랭킹 1위상</div>
+          <div class="ye-award-winner">이하영</div>
+        </div>
+      </div>
+      <div class="ye-award">
+        <div class="ye-award-icon" style="animation-delay:0.3s">🎖️</div>
+        <div>
+          <div class="ye-award-label">출석 1위상</div>
+          <div class="ye-award-winner">강형경</div>
+        </div>
+      </div>
+      <div class="ye-award">
+        <div class="ye-award-icon" style="animation-delay:0.45s">💑</div>
+        <div>
+          <div class="ye-award-label">Best Couple</div>
+          <div class="ye-award-winner">이정환 & 지정열</div>
+        </div>
+      </div>
+      <div class="ye-award" style="background:#fef9f9">
+        <div class="ye-award-icon" style="animation-delay:0.6s">😈</div>
+        <div>
+          <div class="ye-award-label" style="color:#f87171">Worst Couple</div>
+          <div class="ye-award-winner">성두현 & 정진규</div>
+        </div>
+      </div>
+    </div>
+    <div style="padding:16px 20px 20px">
+      <button onclick="closeYearendModal()" style="width:100%;padding:14px;border-radius:14px;border:none;background:linear-gradient(135deg,#c8780a,#f5c030);color:#fff;font-size:0.95rem;font-weight:900;cursor:pointer;font-family:inherit;letter-spacing:0.3px;box-shadow:0 4px 16px rgba(200,120,10,0.35)">🥂 축하합니다!</button>
+    </div>
   </div>
 </div>
 </body>
