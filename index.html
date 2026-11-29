@@ -820,6 +820,9 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 /* 눈송이 낙하 */
 .xmas-snow { position:fixed; top:-40px; pointer-events:none; z-index:9999; animation:xmasFall linear forwards; }
 @keyframes xmasFall { 0%{top:-40px;opacity:1} 85%{opacity:0.75} 100%{top:106vh;opacity:0} }
+/* 산타 이미지 — 왼쪽에서 오른쪽으로 비행 */
+.xmas-santa-img { position:fixed; top:24vh; left:-480px; width:min(60vw,360px); z-index:9994; pointer-events:none; animation:xmasSantaImg 6s cubic-bezier(.25,.46,.45,.94) forwards; }
+@keyframes xmasSantaImg { 0%{left:-480px;opacity:0} 8%{opacity:1} 40%{left:25vw} 60%{left:25vw} 92%{left:110vw;opacity:1} 100%{left:110vw;opacity:0} }
 /* 산타 썰매 — 오른쪽에서 왼쪽으로 수평 슬라이딩 */
 .xmas-santa-sled { position:fixed; top:36vh; left:110vw; z-index:9995; pointer-events:none; font-size:2.8rem; white-space:nowrap; line-height:1; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6)); animation:xmasSanta 5s cubic-bezier(.25,.46,.45,.94) forwards; }
 @keyframes xmasSanta { 0%{left:110vw;opacity:0} 8%{opacity:1} 42%{left:26vw} 58%{left:26vw} 92%{left:-130vw;opacity:1} 100%{left:-130vw;opacity:0} }
@@ -13880,9 +13883,24 @@ function _xmasBannerSlide() {
   el.addEventListener('animationend', () => el.remove(), { once: true });
 }
 
+function _xmasSantaImgSlide() {
+  if (!_xmasIsActive()) return;
+  const prev = document.querySelector('.xmas-santa-img');
+  if (prev) prev.remove();
+  const el = document.createElement('img');
+  el.className = 'xmas-santa-img';
+  el.src = 'images/xmas-santa.jpg';
+  el.alt = '';
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove(), { once: true });
+}
+
 function _xmasRandomSlide() {
-  // 산타 썰매와 메시지 배너를 동일 라인에서 랜덤 선택
-  if (Math.random() < 0.35) {
+  // 이미지 산타 / 이모지 썰매 / 메시지 배너 랜덤
+  const r = Math.random();
+  if (r < 0.33) {
+    _xmasSantaImgSlide();
+  } else if (r < 0.55) {
     const prev = document.querySelector('.xmas-santa-sled');
     if (prev) prev.remove();
     const el = document.createElement('div');
