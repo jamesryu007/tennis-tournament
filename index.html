@@ -12184,16 +12184,20 @@ function switchPage(id) {
   if (_xmasIsActive()) {
     // 이전 탭 눈 타이머 클리어
     if (_xmasSnowTimer) { clearInterval(_xmasSnowTimer); _xmasSnowTimer = null; }
-    // 산타+눈 첫 등장
+    // 눈 + 랜덤으로 산타 또는 배너 첫 등장
     _xmasSnowBurst();
     setTimeout(() => {
-      const prev = document.querySelector('.xmas-santa-sled');
-      if (prev) prev.remove();
-      const el = document.createElement('div');
-      el.className = 'xmas-santa-sled';
-      el.innerHTML = '🦌🦌🛷🎅';
-      document.body.appendChild(el);
-      el.addEventListener('animationend', () => el.remove(), { once: true });
+      if (Math.random() < 0.5) {
+        const prev = document.querySelector('.xmas-santa-sled');
+        if (prev) prev.remove();
+        const el = document.createElement('div');
+        el.className = 'xmas-santa-sled';
+        el.innerHTML = '🦌🦌🛷🎅';
+        document.body.appendChild(el);
+        el.addEventListener('animationend', () => el.remove(), { once: true });
+      } else {
+        _xmasBannerSlide();
+      }
     }, 300);
     // 이후 3초마다 가벼운 눈 (최대 100회 = 300초)
     let _snowCount = 0;
@@ -13872,8 +13876,6 @@ function _xmasInit() {
 const _XMAS_MESSAGES = [
   ['🎅', 'Merry Christmas!', '🎄'],
   ['🥂', 'Happy New Year', '🎆'],
-  ['⛄', '메리 크리스마스', '🎁'],
-  ['🎉', '새해 복 많이 받으세요', '🎊'],
   ['✨', 'Seasons Greetings', '🌟'],
   ['🦌', 'Joy To The World', '❄'],
 ];
