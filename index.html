@@ -814,6 +814,9 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 
 
 /* ── 크리스마스 테마 ───────────────────────────────────────────── */
+/* 크리스마스 배너 */
+.xmas-banner { position:fixed; top:36vh; left:50%; z-index:9993; pointer-events:none; font-size:0.95rem; font-weight:900; white-space:nowrap; letter-spacing:2px; color:#fff; text-shadow:0 2px 8px rgba(0,0,0,0.6); background:linear-gradient(135deg,rgba(180,20,45,0.92),rgba(10,70,30,0.92)); padding:9px 20px; border-radius:24px; filter:drop-shadow(0 4px 12px rgba(0,0,0,0.5)); animation:xmasBanner 8s cubic-bezier(.25,.46,.45,.94) forwards; }
+@keyframes xmasBanner { 0%{transform:translateX(160vw);opacity:0} 8%{opacity:1} 38%{transform:translateX(-50%)} 62%{transform:translateX(-50%)} 92%{transform:translateX(-260vw);opacity:1} 100%{transform:translateX(-260vw);opacity:0} }
 /* 눈송이 낙하 */
 .xmas-snow { position:fixed; top:-40px; pointer-events:none; z-index:9999; animation:xmasFall linear forwards; }
 @keyframes xmasFall { 0%{top:-40px;opacity:1} 85%{opacity:0.75} 100%{top:106vh;opacity:0} }
@@ -12198,6 +12201,8 @@ function switchPage(id) {
       _xmasSnowLight();
       if (++_snowCount >= 100) { clearInterval(_xmasSnowTimer); _xmasSnowTimer = null; }
     }, 3000);
+    // 10~15초 랜덤 간격 배너 슬라이딩
+    _xmasStartBannerTimer();
   }
   if(id === 'matches') {
     // 토(6) 08:00~14:00: 오늘의 경기, 그 외 시간/요일: 자.만.추.
@@ -13796,7 +13801,27 @@ changeCheckinPhotoRandom();
       _xmasInit();
       showYearendPopup();
       // 송년회 팝업 이미 확인한 사용자: 앱 기동 시 산타 등장
-      if (localStorage.getItem('jmt_yearend_2026')) setTimeout(_xmasSantaSlide, 3500); // 로고팝업(2초) 완전히 사라진 후 시작
+      if (localStorage.getItem('jmt_yearend_2026')) {
+        // 로고팝업(2초) 완전히 사라진 후 — 눈+산타+배너 시작
+        setTimeout(() => {
+          _xmasSnowBurst();
+          setTimeout(() => {
+            const _sp = document.querySelector('.xmas-santa-sled');
+            if (_sp) _sp.remove();
+            const _se = document.createElement('div');
+            _se.className = 'xmas-santa-sled';
+            _se.innerHTML = '🦌🦌🛷🎅';
+            document.body.appendChild(_se);
+            _se.addEventListener('animationend', () => _se.remove(), { once: true });
+          }, 300);
+          let _sc = 0;
+          _xmasSnowTimer = setInterval(() => {
+            _xmasSnowLight();
+            if (++_sc >= 100) { clearInterval(_xmasSnowTimer); _xmasSnowTimer = null; }
+          }, 3000);
+          _xmasStartBannerTimer();
+        }, 3500);
+      }
     } else {
       // 미선택 → 600ms 후 모달 (Firebase 데이터 로드 여유 시간)
       setTimeout(openIdentityModal, 600);
@@ -13827,7 +13852,8 @@ changeCheckinPhotoRandom();
 
 
 // ══ 크리스마스 테마 ══════════════════════════════════════════════
-let _xmasSnowTimer = null; // 크리스마스 눈 반복 타이머
+let _xmasSnowTimer   = null; // 크리스마스 눈 반복 타이머
+let _xmasBannerTimer = null; // 크리스마스 배너 타이머
 function _xmasIsActive() {
   const now = new Date(), m = now.getMonth(), d = now.getDate();
   return (m === 10 && d >= 29) || m === 11 || (m === 0 && d <= 1);
@@ -13841,6 +13867,37 @@ function _xmasInit() {
   if (titleSpan && !document.getElementById('xmas-title-deco')) {
     titleSpan.insertAdjacentHTML('afterend', '<span id="xmas-title-deco" style="font-size:1.2rem;margin-left:3px">🎄</span>');
   }
+}
+
+const _XMAS_MESSAGES = [
+  ['🎅', 'M e r r y   C h r i s t m a s !', '🎄'],
+  ['🥂', 'H A P P Y   N E W   Y E A R', '🎆'],
+  ['⛄', '메 리   크 리 스 마 스', '🎁'],
+  ['🎉', '새 해 복 많 이 받 으 세 요', '🎊'],
+  ['✨', 'S e a s o n s   G r e e t i n g s', '🌟'],
+  ['🦌', 'J O Y   T O   T H E   W O R L D', '❄'],
+];
+
+function _xmasBannerSlide() {
+  if (!_xmasIsActive()) return;
+  const prev = document.querySelector('.xmas-banner');
+  if (prev) prev.remove();
+  const msg = _XMAS_MESSAGES[Math.floor(Math.random() * _XMAS_MESSAGES.length)];
+  const el = document.createElement('div');
+  el.className = 'xmas-banner';
+  el.textContent = msg[0] + '  ' + msg[1] + '  ' + msg[2];
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove(), { once: true });
+}
+
+function _xmasStartBannerTimer() {
+  if (!_xmasIsActive()) return;
+  if (_xmasBannerTimer) { clearTimeout(_xmasBannerTimer); _xmasBannerTimer = null; }
+  function _next() {
+    const delay = 10000 + Math.random() * 5000; // 10~15초 랜덤
+    _xmasBannerTimer = setTimeout(() => { _xmasBannerSlide(); _next(); }, delay);
+  }
+  _next();
 }
 
 function _xmasSnowLight() {
