@@ -13776,7 +13776,7 @@ changeCheckinPhotoRandom();
       _xmasInit();
       showYearendPopup();
       // 송년회 팝업 이미 확인한 사용자: 앱 기동 시 산타 등장
-      if (localStorage.getItem('jmt_yearend_2026')) setTimeout(_xmasSantaSlide, 2000);
+      if (localStorage.getItem('jmt_yearend_2026')) setTimeout(() => _xmasSantaSlide(true), 2000);
     } else {
       // 미선택 → 600ms 후 모달 (Firebase 데이터 로드 여유 시간)
       setTimeout(openIdentityModal, 600);
@@ -13840,11 +13840,12 @@ function _xmasSnowBurst() {
   }
 }
 
-function _xmasSantaSlide() {
+function _xmasSantaSlide(skipSnow) {
   if (!_xmasIsActive()) return;
-  // 눈 먼저 쏟아지고
-  _xmasSnowBurst();
-  // 1.8초 후 산타 등장
+  const delay = skipSnow ? 0 : 1800;
+  // 눈 먼저 쏟아지고 (초기 로딩 시 생략)
+  if (!skipSnow) _xmasSnowBurst();
+  // delay 후 산타 등장
   setTimeout(() => {
     const prev = document.querySelector('.xmas-santa-sled');
     if (prev) prev.remove();
@@ -13853,7 +13854,7 @@ function _xmasSantaSlide() {
     el.innerHTML = '🦌🦌🛷🎅';
     document.body.appendChild(el);
     el.addEventListener('animationend', () => el.remove(), { once: true });
-  }, 1800);
+  }, delay);
 }
 
 // ══ 송년회 팝업 ══════════════════════════════════════════════════
