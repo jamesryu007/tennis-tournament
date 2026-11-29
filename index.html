@@ -811,6 +811,23 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 .bz-star{font-size:1.25rem;cursor:pointer;color:#d1d5db;transition:color 0.1s;-webkit-tap-highlight-color:transparent}
 .bz-star.on{color:#f59e0b}
 #bz-picker-filter::-webkit-scrollbar{display:none}
+
+/* ── 송년회 팝업 ───────────────────────────────────────────────── */
+#yearend-modal { z-index:980; background:rgba(0,0,0,0.88); }
+.ye-card { width:min(88vw,380px); max-height:88vh; overflow-y:auto; border-radius:24px; background:#fff; box-shadow:0 12px 60px rgba(0,0,0,0.6); animation:yeSlideUp 0.5s cubic-bezier(.36,1.4,.64,1) both; }
+@keyframes yeSlideUp { 0%{transform:translateY(80px);opacity:0} 100%{transform:translateY(0);opacity:1} }
+.ye-header { background:linear-gradient(145deg,#1a0800,#7c3600,#c8780a,#f5c030,#e8aa00,#7c3600,#1a0800); background-size:300% 300%; padding:28px 20px 22px; text-align:center; border-radius:24px 24px 0 0; animation:yeGold 4s ease 3; }
+@keyframes yeGold { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
+.ye-award { padding:15px 20px; border-bottom:1px solid #f1f5f9; display:flex; align-items:center; gap:14px; }
+.ye-award:last-child { border-bottom:none; }
+.ye-award-icon { font-size:2.4rem; flex-shrink:0; animation:yePop 0.5s cubic-bezier(.36,1.6,.64,1) both; }
+@keyframes yePop { 0%{transform:scale(0) rotate(-15deg)} 100%{transform:scale(1) rotate(0)} }
+.ye-award-label { font-size:0.68rem; font-weight:800; color:#94a3b8; letter-spacing:0.8px; text-transform:uppercase; margin-bottom:3px; }
+.ye-award-winner { font-size:1.08rem; font-weight:900; color:#1e293b; letter-spacing:-0.2px; }
+
+/* ── 크리스마스 눈송이 ──────────────────────────────────────────── */
+.xmas-snow { position:fixed; top:-30px; pointer-events:none; z-index:200; animation:xmasFall linear 3; animation-fill-mode:forwards; }
+@keyframes xmasFall { 0%{top:-30px;opacity:1} 70%{opacity:0.9} 100%{top:105vh;opacity:0} }
 </style>
 <!-- Firebase SDK (compat) -->
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -2787,7 +2804,7 @@ let _pollDataRef = null;
 let db = null; // Firebase DB 인스턴스 (설정 후 초기화됨)
 
 // ══ 권한 ══
-const SW_VERSION = 'jamite-v1276';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
+const SW_VERSION = 'jamite-v1277';                         // 서비스워커 캐시 버전 (배포 확인용, SW와 동기화)
 const ADMIN_NAME = '유지원';                              // 최고 관리자 (회원 등록, 이력 삭제 등)
 const MANAGERS   = ['유지원', '천지은', '김승수', '배성두'];   // 모임·대진 생성, 다시추첨, 대진표 수정
 function isManager() { return MANAGERS.includes(state.identity && state.identity.name); }
@@ -13748,6 +13765,7 @@ changeCheckinPhotoRandom();
     if(loadIdentity()) {
       updateIdentityUI();
       updatePermissionUI();
+      showYearendPopup();
     } else {
       // 미선택 → 600ms 후 모달 (Firebase 데이터 로드 여유 시간)
       setTimeout(openIdentityModal, 600);
@@ -13773,6 +13791,48 @@ changeCheckinPhotoRandom();
     } else {
       setTimeout(openIdentityModal, 600);
     }
+  }
+})();
+
+// ══ 송년회 팝업 ══════════════════════════════════════════════════
+function showYearendPopup() {
+  const KEY = 'jmt_yearend_2026';
+  if (localStorage.getItem(KEY)) return;
+  setTimeout(() => {
+    const el = document.getElementById('yearend-modal');
+    if (el) el.classList.add('open');
+  }, 1200);
+}
+function closeYearendModal() {
+  localStorage.setItem('jmt_yearend_2026', '1');
+  const el = document.getElementById('yearend-modal');
+  if (el) el.classList.remove('open');
+}
+
+// ══ 크리스마스 테마 ═══════════════════════════════════════════════
+(function() {
+  const now = new Date();
+  const m = now.getMonth(), d = now.getDate();
+  // 11/29 ~ 1/1 크리스마스 시즌
+  const isXmas = (m === 10 && d >= 29) || m === 11 || (m === 0 && d <= 1);
+  if (!isXmas) return;
+
+  // 앱 헤더에 크리스마스 장식 추가
+  const titleEl = document.querySelector('.app-header span[style*="font-weight:800"][style*="color:#2563eb"]');
+  if (titleEl) titleEl.insertAdjacentHTML('afterend', '<span style="font-size:1.1rem;margin-left:2px">🎄</span>');
+
+  // 눈송이 생성 (3회 반복 후 자동 종료 — infinite 사용 금지)
+  const flakes = ['❄', '❅', '❆'];
+  for (let i = 0; i < 14; i++) {
+    const el = document.createElement('div');
+    el.className = 'xmas-snow';
+    el.textContent = flakes[i % 3];
+    el.style.left        = (Math.random() * 96) + 'vw';
+    el.style.fontSize    = (0.75 + Math.random() * 0.9) + 'rem';
+    el.style.opacity     = (0.35 + Math.random() * 0.45);
+    el.style.animationDuration = (9 + Math.random() * 13) + 's';
+    el.style.animationDelay   = (Math.random() * 18) + 's';
+    document.body.appendChild(el);
   }
 })();
 
@@ -29191,6 +29251,51 @@ async function _triggerGolfNewsRefresh() {
     </div>
     <button onclick="bzSaveResto()" style="width:100%;padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-size:0.95rem;font-weight:800;cursor:pointer;margin-bottom:8px;font-family:inherit">저장하기</button>
     <button id="bz-resto-delete-btn" onclick="bzDeleteResto()" style="display:none;width:100%;padding:12px;border-radius:12px;border:1.5px solid #fca5a5;background:#fff;color:#dc2626;font-size:0.88rem;font-weight:700;cursor:pointer;font-family:inherit">삭제</button>
+  </div>
+</div>
+
+<!-- ══ 송년회 팝업 ══ -->
+<div id="yearend-modal" class="modal-overlay" onclick="if(event.target===this)closeYearendModal()">
+  <div class="ye-card">
+    <div class="ye-header">
+      <div style="font-size:2rem;margin-bottom:6px">🎊</div>
+      <div style="font-size:1.3rem;font-weight:900;color:#fff8dc;letter-spacing:-0.3px;text-shadow:0 2px 8px rgba(0,0,0,0.5)">2026 자미터 송년회</div>
+      <div style="font-size:0.95rem;font-weight:800;color:#ffd700;margin-top:5px;text-shadow:0 1px 4px rgba(0,0,0,0.4)">시상식</div>
+      <div style="font-size:0.72rem;color:rgba(255,248,192,0.8);margin-top:8px;letter-spacing:0.3px">2026년 11월 28일</div>
+    </div>
+    <div style="background:#fffef8">
+      <div class="ye-award">
+        <div class="ye-award-icon" style="animation-delay:0.15s">🏆</div>
+        <div>
+          <div class="ye-award-label">랭킹 1위상</div>
+          <div class="ye-award-winner">이하영</div>
+        </div>
+      </div>
+      <div class="ye-award">
+        <div class="ye-award-icon" style="animation-delay:0.3s">🎖️</div>
+        <div>
+          <div class="ye-award-label">출석 1위상</div>
+          <div class="ye-award-winner">강형경</div>
+        </div>
+      </div>
+      <div class="ye-award">
+        <div class="ye-award-icon" style="animation-delay:0.45s">💑</div>
+        <div>
+          <div class="ye-award-label">Best Couple</div>
+          <div class="ye-award-winner">이정화 & 지정열</div>
+        </div>
+      </div>
+      <div class="ye-award" style="background:#fef9f9">
+        <div class="ye-award-icon" style="animation-delay:0.6s">😈</div>
+        <div>
+          <div class="ye-award-label" style="color:#f87171">Worst Couple</div>
+          <div class="ye-award-winner">성두현 & 정진규</div>
+        </div>
+      </div>
+    </div>
+    <div style="padding:16px 20px 20px">
+      <button onclick="closeYearendModal()" style="width:100%;padding:14px;border-radius:14px;border:none;background:linear-gradient(135deg,#c8780a,#f5c030);color:#fff;font-size:0.95rem;font-weight:900;cursor:pointer;font-family:inherit;letter-spacing:0.3px;box-shadow:0 4px 16px rgba(200,120,10,0.35)">🥂 축하합니다!</button>
+    </div>
   </div>
 </div>
 </body>
