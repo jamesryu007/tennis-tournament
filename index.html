@@ -814,19 +814,19 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 
 
 /* ── 크리스마스 테마 ───────────────────────────────────────────── */
-body.xmas .app-header { background:linear-gradient(135deg,#0f5132 0%,#c41e3a 55%,#0f5132 100%) !important; border-bottom-color:#8b1a2a !important; box-shadow:0 2px 14px rgba(196,30,58,0.4) !important; }
-body.xmas .app-header span[style*="color:#2563eb"] { color:#fff !important; text-shadow:0 1px 4px rgba(0,0,0,0.4); }
-body.xmas .bottom-nav { background:linear-gradient(90deg,#0a3d22,#1a0a0a,#0a3d22) !important; border-top-color:#8b1a2a !important; }
-body.xmas .nav-item > span:not(.nav-badge):not(.live-badge) { color:rgba(255,255,255,0.6) !important; }
-body.xmas .nav-item.active > span:not(.nav-badge):not(.live-badge) { color:#ffd700 !important; }
-body.xmas .btn-primary { background:linear-gradient(135deg,#c41e3a,#8b0000) !important; box-shadow:0 4px 0 #5a0010,0 1px 3px rgba(0,0,0,0.3) !important; }
-body.xmas .btn-primary:active { background:#8b0000 !important; box-shadow:0 1px 0 #5a0010 !important; }
 /* 눈송이 낙하 */
 .xmas-snow { position:fixed; top:-40px; pointer-events:none; z-index:9999; animation:xmasFall linear forwards; }
 @keyframes xmasFall { 0%{top:-40px;opacity:1} 85%{opacity:0.75} 100%{top:106vh;opacity:0} }
-/* 산타 썰매 */
-.xmas-santa-sled { position:fixed; top:12vh; left:110vw; z-index:9995; pointer-events:none; font-size:2.8rem; white-space:nowrap; line-height:1; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6)); animation:xmasSanta 5s cubic-bezier(.25,.46,.45,.94) forwards; }
-@keyframes xmasSanta { 0%{left:110vw;opacity:0} 8%{opacity:1} 42%{left:26vw} 58%{left:26vw} 92%{left:-130vw;opacity:1} 100%{left:-130vw;opacity:0} }
+/* 산타 썰매 — 오른쪽 아래에서 왼쪽 위 대각선 비행 */
+.xmas-santa-sled { position:fixed; top:110vh; right:-220px; z-index:9995; pointer-events:none; font-size:2.8rem; white-space:nowrap; line-height:1; transform:rotate(-25deg); filter:drop-shadow(0 4px 10px rgba(0,0,0,0.5)); animation:xmasSanta 6s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes xmasSanta {
+  0%   { top:110vh; right:-220px; opacity:0; }
+  8%   { opacity:1; }
+  42%  { top:38vh;  right:38vw; }
+  58%  { top:38vh;  right:38vw; }
+  95%  { top:-220px; right:110vw; opacity:1; }
+  100% { top:-220px; right:110vw; opacity:0; }
+}
 /* ── 송년회 팝업 ───────────────────────────────────────────────── */
 #yearend-modal { z-index:980; background:rgba(0,0,0,0.88); align-items:center; justify-content:center; }
 .ye-card { width:min(88vw,380px); max-height:88vh; overflow-y:auto; border-radius:24px; background:#fff; box-shadow:0 12px 60px rgba(0,0,0,0.6); animation:yeSlideUp 0.5s cubic-bezier(.36,1.4,.64,1) both; }
