@@ -817,13 +817,13 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 /* 눈송이 낙하 */
 .xmas-snow { position:fixed; top:-40px; pointer-events:none; z-index:9999; animation:xmasFall linear forwards; }
 @keyframes xmasFall { 0%{top:-40px;opacity:1} 85%{opacity:0.75} 100%{top:106vh;opacity:0} }
-/* 산타 썰매 — 우하단 모서리에서 좌상단 모서리로 대각선 비행 */
-.xmas-santa-sled { position:fixed; bottom:0; right:0; z-index:9995; pointer-events:none; font-size:2.8rem; white-space:nowrap; line-height:1; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.5)); animation:xmasSanta 4.5s cubic-bezier(.4,0,.2,1) forwards; }
+/* 산타 썰매 — 좌하단 → 우상단 대각선 비행 (사슴이 앞에서 끌며 상승) */
+.xmas-santa-sled { position:fixed; bottom:0; left:0; z-index:9995; pointer-events:none; font-size:2.8rem; white-space:nowrap; line-height:1; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.5)); animation:xmasSanta 4.5s cubic-bezier(.4,0,.2,1) forwards; }
 @keyframes xmasSanta {
-  0%   { transform:translate(260px, 120px) rotate(-30deg); opacity:0; }
+  0%   { transform:translate(-260px, 120px) rotate(-20deg); opacity:0; }
   10%  { opacity:1; }
-  88%  { transform:translate(calc(-105vw), calc(-115vh)) rotate(-30deg); opacity:1; }
-  100% { transform:translate(calc(-105vw), calc(-115vh)) rotate(-30deg); opacity:0; }
+  88%  { transform:translate(105vw, calc(-115vh)) rotate(-20deg); opacity:1; }
+  100% { transform:translate(105vw, calc(-115vh)) rotate(-20deg); opacity:0; }
 }
 /* ── 송년회 팝업 ───────────────────────────────────────────────── */
 #yearend-modal { z-index:980; background:rgba(0,0,0,0.88); align-items:center; justify-content:center; }
@@ -13851,7 +13851,7 @@ function _xmasSantaSlide() {
   if (prev) prev.remove();
   const el = document.createElement('div');
   el.className = 'xmas-santa-sled';
-  el.innerHTML = '🦌🦌🛷🎅';
+  el.innerHTML = '🎅🛷🦌🦌';
   document.body.appendChild(el);
   el.addEventListener('animationend', () => el.remove(), { once: true });
 }
