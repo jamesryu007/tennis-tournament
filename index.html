@@ -818,7 +818,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 .xmas-snow { position:fixed; top:-40px; pointer-events:none; z-index:9999; animation:xmasFall linear forwards; }
 @keyframes xmasFall { 0%{top:-40px;opacity:1} 85%{opacity:0.75} 100%{top:106vh;opacity:0} }
 /* 산타 썰매 — 오른쪽에서 왼쪽으로 수평 슬라이딩 */
-.xmas-santa-sled { position:fixed; top:12vh; left:110vw; z-index:9995; pointer-events:none; font-size:2.8rem; white-space:nowrap; line-height:1; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6)); animation:xmasSanta 5s cubic-bezier(.25,.46,.45,.94) forwards; }
+.xmas-santa-sled { position:fixed; top:16vh; left:110vw; z-index:9995; pointer-events:none; font-size:2.8rem; white-space:nowrap; line-height:1; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6)); animation:xmasSanta 5s cubic-bezier(.25,.46,.45,.94) forwards; }
 @keyframes xmasSanta { 0%{left:110vw;opacity:0} 8%{opacity:1} 42%{left:26vw} 58%{left:26vw} 92%{left:-130vw;opacity:1} 100%{left:-130vw;opacity:0} }
 /* ── 송년회 팝업 ───────────────────────────────────────────────── */
 #yearend-modal { z-index:980; background:rgba(0,0,0,0.88); align-items:center; justify-content:center; }
@@ -13842,13 +13842,18 @@ function _xmasSnowBurst() {
 
 function _xmasSantaSlide() {
   if (!_xmasIsActive()) return;
-  const prev = document.querySelector('.xmas-santa-sled');
-  if (prev) prev.remove();
-  const el = document.createElement('div');
-  el.className = 'xmas-santa-sled';
-  el.innerHTML = '🦌🦌🛷🎅';
-  document.body.appendChild(el);
-  el.addEventListener('animationend', () => el.remove(), { once: true });
+  // 눈 먼저 쏟아지고
+  _xmasSnowBurst();
+  // 1.8초 후 산타 등장
+  setTimeout(() => {
+    const prev = document.querySelector('.xmas-santa-sled');
+    if (prev) prev.remove();
+    const el = document.createElement('div');
+    el.className = 'xmas-santa-sled';
+    el.innerHTML = '🦌🦌🛷🎅';
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+  }, 1800);
 }
 
 // ══ 송년회 팝업 ══════════════════════════════════════════════════
