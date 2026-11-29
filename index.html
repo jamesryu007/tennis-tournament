@@ -826,8 +826,6 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 .ye-award-winner { font-size:1.08rem; font-weight:900; color:#1e293b; letter-spacing:-0.2px; }
 
 /* ── 크리스마스 눈송이 ──────────────────────────────────────────── */
-.xmas-snow { position:fixed; top:-30px; pointer-events:none; z-index:200; animation:xmasFall linear 3; animation-fill-mode:forwards; }
-@keyframes xmasFall { 0%{top:-30px;opacity:1} 70%{opacity:0.9} 100%{top:105vh;opacity:0} }
 </style>
 <!-- Firebase SDK (compat) -->
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -13393,8 +13391,8 @@ function selectIdentity(name) {
   }
 
   // identity 선택 후 오늘 스포트라이트 아직 안 봤으면 팝업 시도
-  // (앱 첫 기동 시 identity 미설정 → 모달 선택 후 여기서 재트리거)
-  if (localStorage.getItem('jmt_spotlight_seen') !== window._spotlightToday) {
+  // (앱 첫 기동 시 identity 미설정 → 모달 선택 후 여기서 재트리거, 송년회 팝업 미확인 시 스킵)
+  if (localStorage.getItem('jmt_spotlight_seen') !== window._spotlightToday && localStorage.getItem('jmt_yearend_2026')) {
     setTimeout(_spotlightInit, 400);
   }
 }
@@ -13728,8 +13726,8 @@ changeCheckinPhotoRandom();
       db = firebase.database();
       setupFirebaseListeners(); // 리스너가 초기 데이터 로드 + 렌더링 처리
       changeTeamPhotoRandom(); // db 초기화 후 랜드스케이프 사진 재로드
-      // 스포트라이트 팝업 초기화 (오늘 첫 기동 시만 표시)
-      if (localStorage.getItem('jmt_spotlight_seen') !== window._spotlightToday) {
+      // 스포트라이트 팝업 초기화 (오늘 첫 기동 시만 표시, 송년회 팝업 미확인 시 스킵)
+      if (localStorage.getItem('jmt_spotlight_seen') !== window._spotlightToday && localStorage.getItem('jmt_yearend_2026')) {
         setTimeout(() => _spotlightInit(), 300); // 로고 팝업 1초 후 실행 (arrow wrapper: 실행 시점에 함수 조회)
       }
       // BZ_REF 등 하위 const가 초기화된 후 실행 (TDZ 방지)
@@ -13808,33 +13806,6 @@ function closeYearendModal() {
   const el = document.getElementById('yearend-modal');
   if (el) el.classList.remove('open');
 }
-
-// ══ 크리스마스 테마 ═══════════════════════════════════════════════
-(function() {
-  const now = new Date();
-  const m = now.getMonth(), d = now.getDate();
-  // 11/29 ~ 1/1 크리스마스 시즌
-  const isXmas = (m === 10 && d >= 29) || m === 11 || (m === 0 && d <= 1);
-  if (!isXmas) return;
-
-  // 앱 헤더에 크리스마스 장식 추가
-  const titleEl = document.querySelector('.app-header span[style*="font-weight:800"][style*="color:#2563eb"]');
-  if (titleEl) titleEl.insertAdjacentHTML('afterend', '<span style="font-size:1.1rem;margin-left:2px">🎄</span>');
-
-  // 눈송이 생성 (3회 반복 후 자동 종료 — infinite 사용 금지)
-  const flakes = ['❄', '❅', '❆'];
-  for (let i = 0; i < 14; i++) {
-    const el = document.createElement('div');
-    el.className = 'xmas-snow';
-    el.textContent = flakes[i % 3];
-    el.style.left        = (Math.random() * 96) + 'vw';
-    el.style.fontSize    = (0.75 + Math.random() * 0.9) + 'rem';
-    el.style.opacity     = (0.35 + Math.random() * 0.45);
-    el.style.animationDuration = (9 + Math.random() * 13) + 's';
-    el.style.animationDelay   = (Math.random() * 18) + 's';
-    document.body.appendChild(el);
-  }
-})();
 
 // Firebase 미초기화 감지 → SW 캐시 삭제 후 새로고침 (구버전 SW 캐시 자가 치료)
 // sessionStorage 플래그로 무한 루프 방지, 온라인 상태에서만 실행
