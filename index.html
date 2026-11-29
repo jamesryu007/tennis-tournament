@@ -823,6 +823,9 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 /* 산타 이미지 — 왼쪽에서 오른쪽으로 비행 */
 .xmas-santa-img { position:fixed; top:24vh; left:-480px; width:min(70vw,420px); z-index:9994; pointer-events:none; animation:xmasSantaImg 6s cubic-bezier(.25,.46,.45,.94) forwards; }
 @keyframes xmasSantaImg { 0%{left:-480px;opacity:0} 8%{opacity:1} 37%{left:15vw} 63%{left:15vw} 92%{left:110vw;opacity:1} 100%{left:110vw;opacity:0} }
+/* 산타 미러 이미지 — 오른쪽에서 왼쪽으로 비행 */
+.xmas-santa-img-mirror { position:fixed; top:24vh; right:-480px; width:min(70vw,420px); z-index:9994; pointer-events:none; animation:xmasSantaImgMirror 6s cubic-bezier(.25,.46,.45,.94) forwards; }
+@keyframes xmasSantaImgMirror { 0%{right:-480px;opacity:0} 8%{opacity:1} 37%{right:15vw} 63%{right:15vw} 92%{right:110vw;opacity:1} 100%{right:110vw;opacity:0} }
 /* 산타 썰매 — 오른쪽에서 왼쪽으로 수평 슬라이딩 */
 .xmas-santa-sled { position:fixed; top:36vh; left:110vw; z-index:9995; pointer-events:none; font-size:2.8rem; white-space:nowrap; line-height:1; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6)); animation:xmasSanta 5s cubic-bezier(.25,.46,.45,.94) forwards; }
 @keyframes xmasSanta { 0%{left:110vw;opacity:0} 8%{opacity:1} 39%{left:26vw} 61%{left:26vw} 92%{left:-130vw;opacity:1} 100%{left:-130vw;opacity:0} }
@@ -13849,6 +13852,7 @@ changeCheckinPhotoRandom();
 let _xmasSnowTimer   = null; // 크리스마스 눈 반복 타이머
 let _xmasBannerTimer = null; // 크리스마스 이모지+배너 타이머
 let _xmasImgTimer    = null; // 크리스마스 산타 이미지 타이머
+let _xmasSantaDir   = 0;    // 0=왼→오른(원본), 1=오른→왼(미러)
 function _xmasIsActive() {
   const now = new Date(), m = now.getMonth(), d = now.getDate();
   return (m === 10 && d >= 29) || m === 11 || (m === 0 && d <= 1);
@@ -13885,11 +13889,16 @@ function _xmasBannerSlide() {
 
 function _xmasSantaImgSlide() {
   if (!_xmasIsActive()) return;
-  const prev = document.querySelector('.xmas-santa-img');
-  if (prev) prev.remove();
+  document.querySelectorAll('.xmas-santa-img,.xmas-santa-img-mirror').forEach(e => e.remove());
   const el = document.createElement('img');
-  el.className = 'xmas-santa-img';
-  el.src = 'images/xmas-santa.png';
+  if (_xmasSantaDir === 0) {
+    el.className = 'xmas-santa-img';
+    el.src = 'images/xmas-santa.png';        // 왼→오른
+  } else {
+    el.className = 'xmas-santa-img-mirror';
+    el.src = 'images/xmas-santa-mirror.png'; // 오른→왼
+  }
+  _xmasSantaDir = 1 - _xmasSantaDir; // 다음엔 반대 방향
   el.alt = '';
   document.body.appendChild(el);
   el.addEventListener('animationend', () => el.remove(), { once: true });
