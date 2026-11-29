@@ -816,16 +816,16 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 /* ── 크리스마스 테마 ───────────────────────────────────────────── */
 /* 크리스마스 배너 */
 .xmas-banner { position:fixed; top:36vh; left:50%; z-index:9993; pointer-events:none; font-size:0.95rem; font-weight:900; white-space:nowrap; letter-spacing:2px; word-spacing:14px; color:#fff; text-shadow:0 2px 8px rgba(0,0,0,0.6); background:linear-gradient(135deg,rgba(180,20,45,0.92),rgba(10,70,30,0.92)); padding:9px 20px; border-radius:24px; filter:drop-shadow(0 4px 12px rgba(0,0,0,0.5)); animation:xmasBanner 8s cubic-bezier(.25,.46,.45,.94) forwards; }
-@keyframes xmasBanner { 0%{transform:translateX(160vw);opacity:0} 8%{opacity:1} 38%{transform:translateX(-50%)} 62%{transform:translateX(-50%)} 92%{transform:translateX(-260vw);opacity:1} 100%{transform:translateX(-260vw);opacity:0} }
+@keyframes xmasBanner { 0%{transform:translateX(160vw);opacity:0} 8%{opacity:1} 35%{transform:translateX(-50%)} 65%{transform:translateX(-50%)} 92%{transform:translateX(-260vw);opacity:1} 100%{transform:translateX(-260vw);opacity:0} }
 /* 눈송이 낙하 */
 .xmas-snow { position:fixed; top:-40px; pointer-events:none; z-index:9999; animation:xmasFall linear forwards; }
 @keyframes xmasFall { 0%{top:-40px;opacity:1} 85%{opacity:0.75} 100%{top:106vh;opacity:0} }
 /* 산타 이미지 — 왼쪽에서 오른쪽으로 비행 */
 .xmas-santa-img { position:fixed; top:24vh; left:-480px; width:min(70vw,420px); z-index:9994; pointer-events:none; animation:xmasSantaImg 6s cubic-bezier(.25,.46,.45,.94) forwards; }
-@keyframes xmasSantaImg { 0%{left:-480px;opacity:0} 8%{opacity:1} 40%{left:25vw} 60%{left:25vw} 92%{left:110vw;opacity:1} 100%{left:110vw;opacity:0} }
+@keyframes xmasSantaImg { 0%{left:-480px;opacity:0} 8%{opacity:1} 37%{left:15vw} 63%{left:15vw} 92%{left:110vw;opacity:1} 100%{left:110vw;opacity:0} }
 /* 산타 썰매 — 오른쪽에서 왼쪽으로 수평 슬라이딩 */
 .xmas-santa-sled { position:fixed; top:36vh; left:110vw; z-index:9995; pointer-events:none; font-size:2.8rem; white-space:nowrap; line-height:1; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6)); animation:xmasSanta 5s cubic-bezier(.25,.46,.45,.94) forwards; }
-@keyframes xmasSanta { 0%{left:110vw;opacity:0} 8%{opacity:1} 42%{left:26vw} 58%{left:26vw} 92%{left:-130vw;opacity:1} 100%{left:-130vw;opacity:0} }
+@keyframes xmasSanta { 0%{left:110vw;opacity:0} 8%{opacity:1} 39%{left:26vw} 61%{left:26vw} 92%{left:-130vw;opacity:1} 100%{left:-130vw;opacity:0} }
 /* ── 송년회 팝업 ───────────────────────────────────────────────── */
 #yearend-modal { z-index:980; background:rgba(0,0,0,0.88); align-items:center; justify-content:center; }
 .ye-card { width:min(88vw,380px); max-height:88vh; overflow-y:auto; border-radius:24px; background:#fff; box-shadow:0 12px 60px rgba(0,0,0,0.6); animation:yeSlideUp 0.5s cubic-bezier(.36,1.4,.64,1) both; }
@@ -12187,9 +12187,8 @@ function switchPage(id) {
   if (_xmasIsActive()) {
     // 이전 탭 눈 타이머 클리어
     if (_xmasSnowTimer) { clearInterval(_xmasSnowTimer); _xmasSnowTimer = null; }
-    // 눈 + 랜덤으로 산타 또는 배너 첫 등장
+    // 눈 먼저, 슬라이드는 타이머로 통합 관리
     _xmasSnowBurst();
-    setTimeout(_xmasRandomSlide, 300);
     // 이후 3초마다 가벼운 눈 (최대 100회 = 300초)
     let _snowCount = 0;
     _xmasSnowTimer = setInterval(() => {
@@ -13916,11 +13915,13 @@ function _xmasRandomSlide() {
 function _xmasStartBannerTimer() {
   if (!_xmasIsActive()) return;
   if (_xmasBannerTimer) { clearTimeout(_xmasBannerTimer); _xmasBannerTimer = null; }
-  function _next() {
-    const delay = 10000 + Math.random() * 5000; // 10~15초 랜덤
-    _xmasBannerTimer = setTimeout(() => { _xmasRandomSlide(); _next(); }, delay);
+  function _next(delay) {
+    _xmasBannerTimer = setTimeout(() => {
+      _xmasRandomSlide();
+      _next(10000 + Math.random() * 5000); // 이후 10~15초 랜덤
+    }, delay);
   }
-  _next();
+  _next(3000); // 첫 슬라이드는 3초 후
 }
 
 function _xmasSnowLight() {
