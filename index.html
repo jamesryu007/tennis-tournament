@@ -812,6 +812,23 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 .bz-star.on{color:#f59e0b}
 #bz-picker-filter::-webkit-scrollbar{display:none}
 
+
+/* ── 크리스마스 테마 ───────────────────────────────────────────── */
+/* 크리스마스 배너 */
+.xmas-banner { position:fixed; top:36vh; left:50%; z-index:9993; pointer-events:none; font-size:0.95rem; font-weight:900; white-space:nowrap; letter-spacing:2px; word-spacing:14px; color:#fff; text-shadow:0 2px 8px rgba(0,0,0,0.6); background:linear-gradient(135deg,rgba(180,20,45,0.92),rgba(10,70,30,0.92)); padding:9px 20px; border-radius:24px; filter:drop-shadow(0 4px 12px rgba(0,0,0,0.5)); animation:xmasBanner 8s cubic-bezier(.25,.46,.45,.94) forwards; }
+@keyframes xmasBanner { 0%{transform:translateX(160vw);opacity:0} 8%{opacity:1} 35%{transform:translateX(-50%)} 65%{transform:translateX(-50%)} 92%{transform:translateX(-260vw);opacity:1} 100%{transform:translateX(-260vw);opacity:0} }
+/* 눈송이 낙하 */
+.xmas-snow { position:fixed; top:-40px; pointer-events:none; z-index:9999; animation:xmasFall linear forwards; }
+@keyframes xmasFall { 0%{top:-40px;opacity:1} 85%{opacity:0.75} 100%{top:106vh;opacity:0} }
+/* 산타 이미지 — 왼쪽에서 오른쪽으로 비행 */
+.xmas-santa-img { position:fixed; top:24vh; left:-480px; width:min(70vw,420px); z-index:9994; pointer-events:none; animation:xmasSantaImg 6s cubic-bezier(.25,.46,.45,.94) forwards; }
+@keyframes xmasSantaImg { 0%{left:-480px;opacity:0} 8%{opacity:1} 37%{left:15vw} 63%{left:15vw} 92%{left:110vw;opacity:1} 100%{left:110vw;opacity:0} }
+/* 산타 미러 이미지 — 오른쪽에서 왼쪽으로 비행 */
+.xmas-santa-img-mirror { position:fixed; top:24vh; right:-480px; width:min(70vw,420px); z-index:9994; pointer-events:none; animation:xmasSantaImgMirror 6s cubic-bezier(.25,.46,.45,.94) forwards; }
+@keyframes xmasSantaImgMirror { 0%{right:-480px;opacity:0} 8%{opacity:1} 37%{right:15vw} 63%{right:15vw} 92%{right:110vw;opacity:1} 100%{right:110vw;opacity:0} }
+/* 산타 썰매 — 오른쪽에서 왼쪽으로 수평 슬라이딩 */
+.xmas-santa-sled { position:fixed; top:36vh; left:110vw; z-index:9995; pointer-events:none; font-size:2.8rem; white-space:nowrap; line-height:1; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6)); animation:xmasSanta 5s cubic-bezier(.25,.46,.45,.94) forwards; }
+@keyframes xmasSanta { 0%{left:110vw;opacity:0} 8%{opacity:1} 39%{left:26vw} 61%{left:26vw} 92%{left:-130vw;opacity:1} 100%{left:-130vw;opacity:0} }
 /* ── 송년회 팝업 ───────────────────────────────────────────────── */
 #yearend-modal { z-index:980; background:rgba(0,0,0,0.88); align-items:center; justify-content:center; }
 .ye-card { width:min(88vw,380px); max-height:88vh; overflow-y:auto; border-radius:24px; background:#fff; box-shadow:0 12px 60px rgba(0,0,0,0.6); animation:yeSlideUp 0.5s cubic-bezier(.36,1.4,.64,1) both; }
@@ -12169,6 +12186,21 @@ function switchPage(id) {
   if(id === 'checkin') {
     changeCheckinPhotoRandom();
   }
+  // 크리스마스 시즌: 탭 전환 시 산타 등장 + 눈 300초(100회×3초) 반복
+  if (_xmasIsActive()) {
+    // 이전 탭 눈 타이머 클리어
+    if (_xmasSnowTimer) { clearInterval(_xmasSnowTimer); _xmasSnowTimer = null; }
+    // 눈 먼저, 슬라이드는 타이머로 통합 관리
+    _xmasSnowBurst();
+    // 이후 3초마다 가벼운 눈 (최대 100회 = 300초)
+    let _snowCount = 0;
+    _xmasSnowTimer = setInterval(() => {
+      _xmasSnowLight();
+      if (++_snowCount >= 100) { clearInterval(_xmasSnowTimer); _xmasSnowTimer = null; }
+    }, 3000);
+    // 10~15초 랜덤 간격 배너 슬라이딩
+    _xmasStartBannerTimer();
+  }
   if(id === 'matches') {
     // 토(6) 08:00~14:00: 오늘의 경기, 그 외 시간/요일: 자.만.추.
     const _now = new Date();
@@ -13763,7 +13795,30 @@ changeCheckinPhotoRandom();
     if(loadIdentity()) {
       updateIdentityUI();
       updatePermissionUI();
+      _xmasInit();
       showYearendPopup();
+      // 송년회 팝업 이미 확인한 사용자: 앱 기동 시 산타 등장
+      if (localStorage.getItem('jmt_yearend_2026')) {
+        // 로고팝업(2초) 완전히 사라진 후 — 눈+산타+배너 시작
+        setTimeout(() => {
+          _xmasSnowBurst();
+          setTimeout(() => {
+            const _sp = document.querySelector('.xmas-santa-sled');
+            if (_sp) _sp.remove();
+            const _se = document.createElement('div');
+            _se.className = 'xmas-santa-sled';
+            _se.innerHTML = '🦌🦌🛷🎅';
+            document.body.appendChild(_se);
+            _se.addEventListener('animationend', () => _se.remove(), { once: true });
+          }, 300);
+          let _sc = 0;
+          _xmasSnowTimer = setInterval(() => {
+            _xmasSnowLight();
+            if (++_sc >= 100) { clearInterval(_xmasSnowTimer); _xmasSnowTimer = null; }
+          }, 3000);
+          _xmasStartBannerTimer();
+        }, 3500);
+      }
     } else {
       // 미선택 → 600ms 후 모달 (Firebase 데이터 로드 여유 시간)
       setTimeout(openIdentityModal, 600);
@@ -13792,6 +13847,153 @@ changeCheckinPhotoRandom();
   }
 })();
 
+
+// ══ 크리스마스 테마 ══════════════════════════════════════════════
+let _xmasSnowTimer   = null; // 크리스마스 눈 반복 타이머
+let _xmasBannerTimer = null; // 크리스마스 이모지+배너 타이머
+let _xmasImgTimer    = null; // 크리스마스 산타 이미지 타이머
+let _xmasSantaDir   = 0;    // 0=왼→오른(원본), 1=오른→왼(미러)
+function _xmasIsActive() {
+  const now = new Date(), m = now.getMonth(), d = now.getDate();
+  return (m === 10 && d >= 29) || m === 11 || (m === 0 && d <= 1);
+}
+
+function _xmasInit() {
+  if (!_xmasIsActive()) return;
+  document.body.classList.add('xmas');
+  // 헤더 타이틀 옆 🎄 추가 (중복 방지)
+  const titleSpan = document.querySelector('.app-header span[style*="color:#2563eb"]');
+  if (titleSpan && !document.getElementById('xmas-title-deco')) {
+    titleSpan.insertAdjacentHTML('afterend', '<span id="xmas-title-deco" style="font-size:1.2rem;margin-left:3px">🎄</span>');
+  }
+}
+
+const _XMAS_MESSAGES = [
+  ['🎅', 'Merry Christmas!', '🎄'],
+  ['🥂', 'Happy New Year', '🎆'],
+  ['✨', 'Seasons Greetings', '🌟'],
+  ['🦌', 'Joy To The World', '❄'],
+];
+
+function _xmasBannerSlide() {
+  if (!_xmasIsActive()) return;
+  const prev = document.querySelector('.xmas-banner');
+  if (prev) prev.remove();
+  const msg = _XMAS_MESSAGES[Math.floor(Math.random() * _XMAS_MESSAGES.length)];
+  const el = document.createElement('div');
+  el.className = 'xmas-banner';
+  el.textContent = msg[0] + '  ' + msg[1] + '  ' + msg[2];
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove(), { once: true });
+}
+
+function _xmasSantaImgSlide() {
+  if (!_xmasIsActive()) return;
+  document.querySelectorAll('.xmas-santa-img,.xmas-santa-img-mirror').forEach(e => e.remove());
+  const el = document.createElement('img');
+  if (_xmasSantaDir === 0) {
+    el.className = 'xmas-santa-img';
+    el.src = 'images/xmas-santa.png';        // 왼→오른
+  } else {
+    el.className = 'xmas-santa-img-mirror';
+    el.src = 'images/xmas-santa-mirror.png'; // 오른→왼
+  }
+  _xmasSantaDir = 1 - _xmasSantaDir; // 다음엔 반대 방향
+  el.alt = '';
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove(), { once: true });
+}
+
+// 이모지 썰매 or 메시지 배너 (오른→왼)
+function _xmasTextRandom() {
+  if (!_xmasIsActive()) return;
+  if (Math.random() < 0.4) {
+    const prev = document.querySelector('.xmas-santa-sled');
+    if (prev) prev.remove();
+    const el = document.createElement('div');
+    el.className = 'xmas-santa-sled';
+    el.innerHTML = '🦌🦌🛷🎅';
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+  } else {
+    _xmasBannerSlide();
+  }
+}
+
+function _xmasStartBannerTimer() {
+  if (!_xmasIsActive()) return;
+  // 이모지+배너 타이머 (오른→왼, 10~15초 랜덤)
+  if (_xmasBannerTimer) { clearTimeout(_xmasBannerTimer); _xmasBannerTimer = null; }
+  function _nextText(delay) {
+    _xmasBannerTimer = setTimeout(() => {
+      _xmasTextRandom();
+      _nextText(15000 + Math.random() * 10000);
+    }, delay);
+  }
+  _nextText(3000); // 첫 등장 3초 후
+  // 산타 이미지 타이머 (왼→오른, 13~20초 랜덤 — 엇박자)
+  if (_xmasImgTimer) { clearTimeout(_xmasImgTimer); _xmasImgTimer = null; }
+  function _nextImg(delay) {
+    _xmasImgTimer = setTimeout(() => {
+      _xmasSantaImgSlide();
+      _nextImg(13000 + Math.random() * 7000);
+    }, delay);
+  }
+  _nextImg(8000); // 첫 이미지는 8초 후 (텍스트와 엇박자)
+}
+
+function _xmasSnowLight() {
+  if (!_xmasIsActive()) return;
+  const flakes = ['❄','❅','❆','✦','⋆','*'];
+  const colors = ['#ffffff','#aad4ff','#ffd700','#ffecb3','#c8e6ff'];
+  for (let i = 0; i < 5; i++) {
+    const el = document.createElement('div');
+    el.className = 'xmas-snow';
+    el.textContent = flakes[i % flakes.length];
+    el.style.left               = (Math.random() * 96) + 'vw';
+    el.style.fontSize           = (0.65 + Math.random() * 1.1) + 'rem';
+    el.style.color              = colors[Math.floor(Math.random() * colors.length)];
+    el.style.animationDuration  = (5 + Math.random() * 7) + 's';
+    el.style.animationDelay     = (Math.random() * 1) + 's';
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+  }
+}
+
+function _xmasSnowBurst() {
+  if (!_xmasIsActive()) return;
+  const flakes = ['❄','❅','❆','✦','⋆','*'];
+  const colors = ['#ffffff','#aad4ff','#ffd700','#ffecb3','#c8e6ff'];
+  for (let i = 0; i < 22; i++) {
+    const el = document.createElement('div');
+    el.className = 'xmas-snow';
+    el.textContent = flakes[i % flakes.length];
+    el.style.left               = (Math.random() * 96) + 'vw';
+    el.style.fontSize           = (0.65 + Math.random() * 1.1) + 'rem';
+    el.style.color              = colors[Math.floor(Math.random() * colors.length)];
+    el.style.animationDuration  = (5 + Math.random() * 7) + 's';
+    el.style.animationDelay     = (Math.random() * 1.5) + 's';
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+  }
+}
+
+function _xmasSantaSlide() {
+  if (!_xmasIsActive()) return;
+  // 눈 먼저 쏟아지고
+  _xmasSnowBurst();
+  // 1.8초 후 산타 등장
+  setTimeout(() => {
+    const prev = document.querySelector('.xmas-santa-sled');
+    if (prev) prev.remove();
+    const el = document.createElement('div');
+    el.className = 'xmas-santa-sled';
+    el.innerHTML = '🦌🦌🛷🎅';
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+  }, 1800);
+}
+
 // ══ 송년회 팝업 ══════════════════════════════════════════════════
 function showYearendPopup() {
   const KEY = 'jmt_yearend_2026';
@@ -13805,6 +14007,8 @@ function closeYearendModal() {
   localStorage.setItem('jmt_yearend_2026', '1');
   const el = document.getElementById('yearend-modal');
   if (el) el.classList.remove('open');
+  // 송년회 팝업 닫히면 산타 등장
+  setTimeout(_xmasSantaSlide, 400);
 }
 
 // Firebase 미초기화 감지 → SW 캐시 삭제 후 새로고침 (구버전 SW 캐시 자가 치료)
@@ -14186,9 +14390,12 @@ function renderAtpTournamentSelector() {
       if (!refDate) return false;
       if (Date.now() - new Date(refDate).getTime() > 5 * 24 * 60 * 60 * 1000) return false;
     }
-    // 매치 데이터 없는 빈 대회 제외 (ESPN 중복 ID 방지)
+    // 매치 데이터 없는 빈 대회 제외 (ESPN 중복 ID 방지) — 단, 미래 대회는 허용
     const _mCnt = Array.isArray(t.matches) ? t.matches.length : Object.keys(t.matches || {}).length;
-    if (_mCnt === 0) return false;
+    if (_mCnt === 0) {
+      const _start = t.tournamentInfo?.startDate;
+      if (!_start || new Date(_start) <= new Date()) return false; // 과거/현재 & 매치없음 → 제외
+    }
     return true;
   });
   if (others.length === 0) { el.style.display = 'none'; return; }
