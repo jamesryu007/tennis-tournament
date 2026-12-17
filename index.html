@@ -826,9 +826,6 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 /* 산타 미러 이미지 — 오른쪽에서 왼쪽으로 비행 */
 .xmas-santa-img-mirror { position:fixed; top:24vh; right:-480px; width:min(70vw,420px); z-index:9994; pointer-events:none; animation:xmasSantaImgMirror 6s cubic-bezier(.25,.46,.45,.94) forwards; }
 @keyframes xmasSantaImgMirror { 0%{right:-480px;opacity:0} 8%{opacity:1} 37%{right:15vw} 63%{right:15vw} 92%{right:110vw;opacity:1} 100%{right:110vw;opacity:0} }
-/* 산타 썰매 — 오른쪽에서 왼쪽으로 수평 슬라이딩 */
-.xmas-santa-sled { position:fixed; top:36vh; left:110vw; z-index:9995; pointer-events:none; font-size:2.8rem; white-space:nowrap; line-height:1; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6)); animation:xmasSanta 5s cubic-bezier(.25,.46,.45,.94) forwards; }
-@keyframes xmasSanta { 0%{left:110vw;opacity:0} 8%{opacity:1} 39%{left:26vw} 61%{left:26vw} 92%{left:-130vw;opacity:1} 100%{left:-130vw;opacity:0} }
 /* ── 송년회 팝업 ───────────────────────────────────────────────── */
 #yearend-modal { z-index:980; background:rgba(0,0,0,0.88); align-items:center; justify-content:center; }
 .ye-card { width:min(88vw,380px); max-height:88vh; overflow-y:auto; border-radius:24px; background:#fff; box-shadow:0 12px 60px rgba(0,0,0,0.6); animation:yeSlideUp 0.5s cubic-bezier(.36,1.4,.64,1) both; }
@@ -13959,11 +13956,6 @@ function _xmasSnowBurst() {
   }
 }
 
-function _xmasSantaSlide() {
-  if (!_xmasIsActive()) return;
-  // 눈 쏟아지기
-  _xmasSnowBurst();
-}
 
 // ══ 송년회 팝업 ══════════════════════════════════════════════════
 function showYearendPopup() {
@@ -13978,8 +13970,8 @@ function closeYearendModal() {
   localStorage.setItem('jmt_yearend_2026', '1');
   const el = document.getElementById('yearend-modal');
   if (el) el.classList.remove('open');
-  // 송년회 팝업 닫히면 산타 등장
-  setTimeout(_xmasSantaSlide, 400);
+  // 송년회 팝업 닫히면 눈 쏟아지기
+  if (_xmasIsActive()) setTimeout(_xmasSnowBurst, 400);
 }
 
 // Firebase 미초기화 감지 → SW 캐시 삭제 후 새로고침 (구버전 SW 캐시 자가 치료)
