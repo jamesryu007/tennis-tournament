@@ -13922,24 +13922,24 @@ function _xmasTextRandom() {
 
 function _xmasStartBannerTimer() {
   if (!_xmasIsActive()) return;
-  // 이모지+배너 타이머 (오른→왼, 10~15초 랜덤)
+  // 이모지+배너 타이머 (오른→왼, 35~55초 랜덤)
   if (_xmasBannerTimer) { clearTimeout(_xmasBannerTimer); _xmasBannerTimer = null; }
   function _nextText(delay) {
     _xmasBannerTimer = setTimeout(() => {
       _xmasTextRandom();
-      _nextText(15000 + Math.random() * 10000);
+      _nextText(35000 + Math.random() * 20000);
     }, delay);
   }
-  _nextText(3000); // 첫 등장 3초 후
-  // 산타 이미지 타이머 (왼→오른, 13~20초 랜덤 — 엇박자)
+  _nextText(10000); // 첫 등장 10초 후
+  // 산타 이미지 타이머 (왼→오른, 40~65초 랜덤 — 엇박자)
   if (_xmasImgTimer) { clearTimeout(_xmasImgTimer); _xmasImgTimer = null; }
   function _nextImg(delay) {
     _xmasImgTimer = setTimeout(() => {
       _xmasSantaImgSlide();
-      _nextImg(13000 + Math.random() * 7000);
+      _nextImg(40000 + Math.random() * 25000);
     }, delay);
   }
-  _nextImg(8000); // 첫 이미지는 8초 후 (텍스트와 엇박자)
+  _nextImg(20000); // 첫 이미지는 20초 후 (텍스트와 엇박자)
 }
 
 function _xmasSnowLight() {
