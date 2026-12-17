@@ -13802,16 +13802,7 @@ changeCheckinPhotoRandom();
         // 로고팝업(2초) 완전히 사라진 후 — 눈+산타+배너 시작
         setTimeout(() => {
           _xmasSnowBurst();
-          setTimeout(() => {
-            const _sp = document.querySelector('.xmas-santa-sled');
-            if (_sp) _sp.remove();
-            const _se = document.createElement('div');
-            _se.className = 'xmas-santa-sled';
-            _se.innerHTML = '🦌🦌🛷🎅';
-            document.body.appendChild(_se);
-            _se.addEventListener('animationend', () => _se.remove(), { once: true });
-          }, 300);
-          let _sc = 0;
+            let _sc = 0;
           _xmasSnowTimer = setInterval(() => {
             _xmasSnowLight();
             if (++_sc >= 100) { clearInterval(_xmasSnowTimer); _xmasSnowTimer = null; }
@@ -13904,42 +13895,32 @@ function _xmasSantaImgSlide() {
   el.addEventListener('animationend', () => el.remove(), { once: true });
 }
 
-// 이모지 썰매 or 메시지 배너 (오른→왼)
+// 메시지 배너 (오른→왼)
 function _xmasTextRandom() {
   if (!_xmasIsActive()) return;
-  if (Math.random() < 0.4) {
-    const prev = document.querySelector('.xmas-santa-sled');
-    if (prev) prev.remove();
-    const el = document.createElement('div');
-    el.className = 'xmas-santa-sled';
-    el.innerHTML = '🦌🦌🛷🎅';
-    document.body.appendChild(el);
-    el.addEventListener('animationend', () => el.remove(), { once: true });
-  } else {
-    _xmasBannerSlide();
-  }
+  _xmasBannerSlide();
 }
 
 function _xmasStartBannerTimer() {
   if (!_xmasIsActive()) return;
-  // 이모지+배너 타이머 (오른→왼, 35~55초 랜덤)
+  // 메시지 배너 타이머 (오른→왼, 약 1분 간격)
   if (_xmasBannerTimer) { clearTimeout(_xmasBannerTimer); _xmasBannerTimer = null; }
   function _nextText(delay) {
     _xmasBannerTimer = setTimeout(() => {
       _xmasTextRandom();
-      _nextText(35000 + Math.random() * 20000);
+      _nextText(55000 + Math.random() * 10000);
     }, delay);
   }
-  _nextText(10000); // 첫 등장 10초 후
-  // 산타 이미지 타이머 (왼→오른, 40~65초 랜덤 — 엇박자)
+  _nextText(15000); // 첫 등장 15초 후
+  // 산타 이미지 타이머 (왼→오른, 70~100초 랜덤 — 엇박자)
   if (_xmasImgTimer) { clearTimeout(_xmasImgTimer); _xmasImgTimer = null; }
   function _nextImg(delay) {
     _xmasImgTimer = setTimeout(() => {
       _xmasSantaImgSlide();
-      _nextImg(40000 + Math.random() * 25000);
+      _nextImg(70000 + Math.random() * 30000);
     }, delay);
   }
-  _nextImg(20000); // 첫 이미지는 20초 후 (텍스트와 엇박자)
+  _nextImg(30000); // 첫 이미지는 30초 후 (텍스트와 엇박자)
 }
 
 function _xmasSnowLight() {
@@ -13980,18 +13961,8 @@ function _xmasSnowBurst() {
 
 function _xmasSantaSlide() {
   if (!_xmasIsActive()) return;
-  // 눈 먼저 쏟아지고
+  // 눈 쏟아지기
   _xmasSnowBurst();
-  // 1.8초 후 산타 등장
-  setTimeout(() => {
-    const prev = document.querySelector('.xmas-santa-sled');
-    if (prev) prev.remove();
-    const el = document.createElement('div');
-    el.className = 'xmas-santa-sled';
-    el.innerHTML = '🦌🦌🛷🎅';
-    document.body.appendChild(el);
-    el.addEventListener('animationend', () => el.remove(), { once: true });
-  }, 1800);
 }
 
 // ══ 송년회 팝업 ══════════════════════════════════════════════════
